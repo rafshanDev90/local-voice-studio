@@ -5,6 +5,7 @@ use serde::Serialize;
 pub struct ChunkRequest {
     pub text: String,
     pub voice_id: String,
+    pub voice: String,
     pub speed: f32,
     pub exaggeration: f32,
     pub cfg_weight: f32,

@@ -36,8 +36,7 @@ async fn main() -> anyhow::Result<()> {
     let (job_tx, job_rx) = mpsc::channel::<String>(config.queue_capacity);
     let (event_tx, _) = broadcast::channel::<models::JobEvent>(256);
     let gpu_semaphore = Arc::new(Semaphore::new(1));
-    let engines = Arc::new(engines::EngineRegistry::new());
-
+    let engines = Arc::new(engines::EngineRegistry::new().await?);
     // Job consumer
     {
         let ctx = jobs::JobContext {

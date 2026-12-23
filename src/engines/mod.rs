@@ -1,5 +1,6 @@
-pub mod traits;
+pub mod kokoro;
 pub mod stub;
+pub mod traits;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -10,17 +11,21 @@ pub struct EngineRegistry {
 }
 
 impl EngineRegistry {
-    pub fn new() -> Self {
+    pub async fn new() -> anyhow::Result<Self> {
         let mut engines: HashMap<&'static str, Arc<dyn TtsEngine>> = HashMap::new();
-        engines.insert("kokoro", Arc::new(stub::StubEngine));
-        Self { engines }
+
+        let kokoro = kokoro::KokoroEngine::new()
+            .await
+            .map_err(|e| anyhow::anyhow!(e))?;
+        engines.insert("kokoro", Arc::new(kokoro));
+
+        // Keep the stub registered for cheap smoke tests.
+        engines.insert("stub", Arc::new(stub::StubEngine));
+
+        Ok(Self { engines })
     }
 
     pub fn get(&self, id: &str) -> Option<Arc<dyn TtsEngine>> {
         self.engines.get(id).cloned()
     }
-}
-
-impl Default for EngineRegistry {
-    fn default() -> Self { Self::new() }
 }

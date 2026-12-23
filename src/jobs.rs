@@ -52,18 +52,19 @@ async fn process_job(job_id: &str, ctx: &JobContext) -> anyhow::Result<()> {
     .await?;
     let (voice_id, input_text) = row.ok_or_else(|| anyhow::anyhow!("job row missing"))?;
 
-    // 2) Resolve engine for this voice
-    let engine_id: Option<String> = sqlx::query_scalar(
-        "SELECT engine FROM voices WHERE id = ?"
+    // 2) Resolve engine, voice name, and speed for this voice
+    let voice_row: Option<(String, String, f64)> = sqlx::query_as(
+        "SELECT engine, name, default_speed FROM voices WHERE id = ?"
     )
     .bind(&voice_id)
     .fetch_optional(&ctx.db)
     .await?;
-    let engine_id = engine_id.unwrap_or_else(|| "kokoro".into());
+    let (engine_id, voice_name, default_speed) = voice_row
+        .unwrap_or_else(|| ("kokoro".into(), "af_heart".into(), 1.0));
+
     let engine = ctx.engines.get(&engine_id)
         .ok_or_else(|| anyhow::anyhow!("engine '{engine_id}' not registered"))?;
     let sr = engine.capabilities().sample_rate;
-
     // 3) Chunk + persist totals
     let chunks = chunk(&input_text, &ChunkerConfig::default());
     let total = chunks.len() as u32;
@@ -77,10 +78,11 @@ async fn process_job(job_id: &str, ctx: &JobContext) -> anyhow::Result<()> {
     let mut all_samples: Vec<f32> = Vec::new();
     for (idx, chunk_text) in chunks.iter().enumerate() {
         let permit = ctx.gpu_semaphore.acquire().await?;
-        let req = ChunkRequest {
+            let req = ChunkRequest {
             text: chunk_text.clone(),
             voice_id: voice_id.clone(),
-            speed: 1.0,
+            voice: voice_name.clone(),
+            speed: default_speed as f32,
             exaggeration: 0.5,
             cfg_weight: 0.5,
         };
