@@ -3,9 +3,11 @@ mod db;
 mod dsp;
 mod engines;
 mod error;
+mod jobs;
 mod models;
 mod routes;
 mod state;
+mod text;
 
 use anyhow::Context;
 use axum::Router;
@@ -31,28 +33,21 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("init db + migrations")?;
 
-    let (job_tx, mut job_rx) = mpsc::channel::<String>(config.queue_capacity);
+    let (job_tx, job_rx) = mpsc::channel::<String>(config.queue_capacity);
     let (event_tx, _) = broadcast::channel::<models::JobEvent>(256);
     let gpu_semaphore = Arc::new(Semaphore::new(1));
     let engines = Arc::new(engines::EngineRegistry::new());
 
-    // Job consumer placeholder — will process chunks through engines + DSP.
+    // Job consumer
     {
-        let event_tx = event_tx.clone();
-        let db = db.clone();
-        tokio::spawn(async move {
-            while let Some(job_id) = job_rx.recv().await {
-                tracing::info!(%job_id, "dequeued (stub consumer)");
-                let _ = sqlx::query("UPDATE jobs SET status='failed', error_message='not implemented' WHERE id=?")
-                    .bind(&job_id)
-                    .execute(&db)
-                    .await;
-                let _ = event_tx.send(models::JobEvent::Failed {
-                    job_id,
-                    error: "consumer not implemented yet".into(),
-                });
-            }
-        });
+        let ctx = jobs::JobContext {
+            db: db.clone(),
+            config: config.clone(),
+            engines: engines.clone(),
+            gpu_semaphore: gpu_semaphore.clone(),
+            event_tx: event_tx.clone(),
+        };
+        tokio::spawn(jobs::run(job_rx, ctx));
     }
 
     let state = state::AppState {

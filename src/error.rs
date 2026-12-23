@@ -13,6 +13,8 @@ pub enum AppError {
     Engine(String),
     #[error("queue is full")]
     QueueFull,
+    #[error("job not found: {0}")]
+    JobNotFound(String),
     #[error("database error: {0}")]
     Database(#[from] sqlx::Error),
 }
@@ -23,7 +25,11 @@ impl IntoResponse for AppError {
             AppError::InvalidInput(message) => (StatusCode::BAD_REQUEST, message.as_str()),
             AppError::Engine(message) => (StatusCode::INTERNAL_SERVER_ERROR, message.as_str()),
             AppError::QueueFull => (StatusCode::SERVICE_UNAVAILABLE, "queue is full"),
-            AppError::Database(_) => (StatusCode::INTERNAL_SERVER_ERROR, "database error"),
+            AppError::JobNotFound(message) => (StatusCode::NOT_FOUND, message.as_str()),
+            AppError::Database(error) => {
+                tracing::error!(%error, "database operation failed");
+                (StatusCode::INTERNAL_SERVER_ERROR, "database error")
+            }
         };
 
         (status, Json(json!({ "error": message }))).into_response()
