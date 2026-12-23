@@ -1,0 +1,7 @@
+/target
+/storage/*.db
+/storage/voices/*
+/storage/outputs/*
+/storage/cache/*
+!/storage/**/.gitkeep
+.env
