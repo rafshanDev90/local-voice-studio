@@ -10,17 +10,18 @@ Start the Rust API:
 
 ```bash
 cd /home/rafshan/curies
-cargo run
+./scripts/run.sh
 ```
 
-Start the frontend:
+This builds the static frontend and starts Axum. The frontend and API are served from `http://127.0.0.1:8080`.
+
+For the CUDA-enabled backend:
 
 ```bash
-cd /home/rafshan/curies/frontend
-npm run dev
+./scripts/run.sh --release --features cuda
 ```
 
-Open `http://127.0.0.1:5173`. Vite proxies `/api` requests to `http://127.0.0.1:8080`.
+The unified script supplies the configured CUDA runtime `LD_LIBRARY_PATH`. `scripts/run-cuda.sh` is also available for running an already-built release binary.
 
 ## API
 
@@ -56,5 +57,6 @@ The response contains `job_id`, `events_url`, and `audio_url`. Async audio is av
 - Svelte 5 runes mode
 - SvelteKit 3
 - Vite development proxy
-- Responsive Karasuno-inspired orange/black interface
-- Original CSS volleyball/jersey visuals; no external character image assets required
+- Responsive Karasuno-inspired orange/black interface with five selectable players from `docs/team.md`
+- Karasuno character SVG portraits in `frontend/static/characters/`
+- Volleyball loading animation on every action button (`frontend/src/lib/components/Volleyball.svelte`)

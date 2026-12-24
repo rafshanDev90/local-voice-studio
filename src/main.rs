@@ -14,7 +14,11 @@ use anyhow::Context;
 use axum::Router;
 use std::sync::Arc;
 use tokio::sync::{broadcast, mpsc, Semaphore};
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use tower_http::{
+    cors::CorsLayer,
+    services::{ServeDir, ServeFile},
+    trace::TraceLayer,
+};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -59,8 +63,12 @@ async fn main() -> anyhow::Result<()> {
         gpu_semaphore,
     };
 
+    let frontend = ServeDir::new("frontend/build")
+        .fallback(ServeFile::new("frontend/build/index.html"));
+
     let app = Router::new()
         .merge(routes::router())
+        .fallback_service(frontend)
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
         .with_state(state);

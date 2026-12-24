@@ -1,23 +1,212 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import Volleyball from '#lib/components/Volleyball.svelte';
+
+	const MIN_LOADING_MS = 650;
+
+	type Character = {
+		id: string;
+		name: string;
+		surname: string;
+		title: string;
+		number: string;
+		year: string;
+		role: string;
+		image: string;
+		accent: string;
+		soft: string;
+		quote: string;
+		voice: string;
+		stats: Array<{ label: string; value: number }>;
+	};
+
+	type Preset = { id: string; label: string; text: string };
+
+	const roster: Character[] = [
+		{
+			id: 'asahi',
+			name: 'ASAHI',
+			surname: 'AZUMANE',
+			title: 'THE ACE',
+			number: '3',
+			year: '3RD YEAR',
+			role: 'WING SPIKER',
+			image: '/characters/Asahi%20Azumane.svg',
+			accent: '#2b8fe6',
+			soft: '#9cd3ff',
+			quote: 'Height is not the only thing that makes an ace.',
+			voice: 'demo',
+			stats: [
+				{ label: 'POWER', value: 97 },
+				{ label: 'SERVE', value: 93 },
+				{ label: 'PRESSURE', value: 94 }
+			]
+		},
+		{
+			id: 'nishinoya',
+			name: 'YU',
+			surname: 'NISHINOYA',
+			title: 'THE LIBERO',
+			number: '4',
+			year: '2ND YEAR',
+			role: 'LIBERO',
+			image: '/characters/nishinoya.svg',
+			accent: '#f97316',
+			soft: '#ffc38a',
+			quote: 'Nothing hits the floor on my watch.',
+			voice: 'demo',
+			stats: [
+				{ label: 'REACTION', value: 99 },
+				{ label: 'RECEIVE', value: 98 },
+				{ label: 'SPIRIT', value: 100 }
+			]
+		},
+		{
+			id: 'tobio',
+			name: 'TOBIO',
+			surname: 'KAGEYAMA',
+			title: 'THE SETTER',
+			number: '9',
+			year: '1ST YEAR',
+			role: 'SETTER',
+			image: '/characters/Tobio%20Kageyama.svg',
+			accent: '#4f8fff',
+			soft: '#9dc0ff',
+			quote: 'Give me one second. I will give you the perfect point.',
+			voice: 'demo',
+			stats: [
+				{ label: 'CONTROL', value: 99 },
+				{ label: 'VISION', value: 96 },
+				{ label: 'SERVE', value: 95 }
+			]
+		},
+		{
+			id: 'shoyo',
+			name: 'SHOYO',
+			surname: 'HINATA',
+			title: 'THE DECOY',
+			number: '10',
+			year: '1ST YEAR',
+			role: 'MIDDLE BLOCKER',
+			image: '/characters/shoyo.svg',
+			accent: '#ff6a00',
+			soft: '#ffb066',
+			quote: 'The ball is up. The moment is now.',
+			voice: 'demo',
+			stats: [
+				{ label: 'JUMP', value: 100 },
+				{ label: 'SPEED', value: 97 },
+				{ label: 'STAMINA', value: 99 }
+			]
+		},
+		{
+			id: 'tsukishima',
+			name: 'KEI',
+			surname: 'TSUKISHIMA',
+			title: 'THE BLOCKER',
+			number: '11',
+			year: '1ST YEAR',
+			role: 'MIDDLE BLOCKER',
+			image: '/characters/Tsukishima.svg',
+			accent: '#eab308',
+			soft: '#fef08a',
+			quote: 'Read the set. Close the angle. Shut it down.',
+			voice: 'demo',
+			stats: [
+				{ label: 'REACH', value: 98 },
+				{ label: 'READ', value: 97 },
+				{ label: 'CALM', value: 95 }
+			]
+		}
+	];
+
+	const presets: Preset[] = [
+		{
+			id: 'match-point',
+			label: 'MATCH POINT',
+			text: 'Match point. The gym goes silent, the ball hangs in the air, and the whole court holds its breath.'
+		},
+		{
+			id: 'serve-ace',
+			label: 'SERVE ACE',
+			text: 'Top spin, straight down the line. That is an ace, and Karasuno is on the board!'
+		},
+		{
+			id: 'quick-attack',
+			label: 'QUICK ATTACK',
+			text: 'Do not blink. The quick attack is already through the block and on the floor.'
+		}
+	];
+
 	let text = $state(
 		'Hello. This is Voice Forge speaking with a real neural voice. The quick brown fox jumps over the lazy dog.'
 	);
 	let voice = $state('demo');
 	let mode = $state<'sync' | 'async'>('sync');
 	let speed = $state(1);
-	let status = $state('Ready');
+	let status = $state('Ready for the opening serve');
 	let isWorking = $state(false);
+	let busyAction = $state<string | null>(null);
 	let audioUrl = $state('');
 	let duration = $state('');
+	let engineOnline = $state(true);
+	let gpuPermits = $state<number | null>(null);
+	let selectedId = $state('shoyo');
 	let log = $state<Array<{ kind: 'info' | 'success' | 'error'; text: string }>>([
 		{ kind: 'info', text: 'Court systems connected. Awaiting your call.' }
 	]);
 
-	function addLog(kind: 'info' | 'success' | 'error', message: string) {
-		log = [{ kind, text: message }, ...log].slice(0, 5);
+	let activeCharacter = $derived(roster.find((character) => character.id === selectedId) ?? roster[0]);
+	let rosterView = $derived(
+		roster.map((character) => ({
+			...character,
+			selected: character.id === selectedId,
+			loading: busyAction === `roster-${character.id}`
+		}))
+	);
+	let presetView = $derived(
+		presets.map((preset) => ({
+			...preset,
+			loading: busyAction === `preset-${preset.id}`
+		}))
+	);
+
+	onMount(async () => {
+		try {
+			const response = await fetch('/api/v1/health');
+			if (!response.ok) throw new Error('offline');
+			const health = await response.json();
+			engineOnline = health.status === 'ok';
+			gpuPermits = typeof health.gpu_permits === 'number' ? health.gpu_permits : null;
+		} catch {
+			engineOnline = false;
+		}
+	});
+
+	function sleep(ms: number) {
+		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
 
-	async function synthesize() {
+	function addLog(kind: 'info' | 'success' | 'error', message: string) {
+		log = [{ kind, text: message }, ...log].slice(0, 6);
+	}
+
+	async function selectCharacter(character: Character) {
+		if (isWorking) return;
+		busyAction = `roster-${character.id}`;
+		try {
+			await sleep(520);
+			selectedId = character.id;
+			voice = character.voice;
+			status = `${character.name} is on the court`;
+			addLog('info', `${character.name} ${character.surname} takes the ${character.title.toLowerCase()} slot.`);
+		} finally {
+			busyAction = null;
+		}
+	}
+
+	async function synthesize(action = 'main') {
+		if (busyAction) return;
 		if (!text.trim()) {
 			addLog('error', 'The rally needs text before it can begin.');
 			return;
@@ -28,6 +217,7 @@
 		}
 
 		isWorking = true;
+		busyAction = action;
 		status = 'Taking the set…';
 		addLog('info', 'Sending play to the Voice Forge engine.');
 		const started = performance.now();
@@ -64,135 +254,407 @@
 				const job = await response.json();
 				status = 'Rally in progress';
 				addLog('info', `Job ${job.job_id} queued.`);
-				await waitForOutput(job.audio_url);
+				await waitForOutput(job.audio_url, started);
 			}
 		} catch (error) {
 			status = 'Receive failed';
 			addLog('error', error instanceof Error ? error.message : 'Unexpected API error.');
-	} finally {
+		} finally {
+			// Keep the volleyball animation on screen long enough to read, even
+			// when the CUDA backend returns a cached result almost instantly.
+			const remaining = MIN_LOADING_MS - (performance.now() - started);
+			if (remaining > 0) await sleep(remaining);
 			isWorking = false;
+			busyAction = null;
 		}
 	}
 
-	async function waitForOutput(path: string) {
+	async function waitForOutput(path: string, started: number) {
 		for (let attempt = 0; attempt < 60; attempt += 1) {
 			const response = await fetch(path);
 			if (response.ok) {
 				const blob = await response.blob();
 				audioUrl = URL.createObjectURL(blob);
+				duration = `${((performance.now() - started) / 1000).toFixed(2)}s`;
 				status = 'Point secured';
-				addLog('success', 'Async output is ready.');
+				addLog('success', `Async output ready in ${duration}.`);
 				return;
 			}
 			await new Promise((resolve) => setTimeout(resolve, 500));
 		}
 		throw new Error('Timed out waiting for async audio.');
 	}
+
+	function playPreset(preset: Preset) {
+		if (busyAction) return;
+		text = preset.text;
+		speed = 1;
+		if (mode === 'async') mode = 'sync';
+		synthesize(`preset-${preset.id}`);
+	}
 </script>
 
 <svelte:head>
 	<title>Voice Forge · Karasuno Court</title>
+	<meta
+		name="description"
+		content="Voice Forge — a premium Karasuno-inspired neural speech console with character roster and live CUDA-powered synthesis."
+	/>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+JP:wght@700;900&display=swap"
+		rel="stylesheet"
+	/>
 </svelte:head>
 
-<main>
-	<nav>
-		<div class="brand">
-			<div class="crest">VF</div>
+<main style="--accent: {activeCharacter.accent}; --accent-soft: {activeCharacter.soft}">
+	<div class="noise" aria-hidden="true"></div>
+
+	<header class="topbar">
+		<a class="brand" href="#top" aria-label="Voice Forge home">
+			<span class="crest">VF</span>
+			<span class="brand-copy">
+				<strong>VOICE FORGE</strong>
+				<small>KARASUNO AUDIO DIVISION</small>
+			</span>
+		</a>
+
+		<nav class="nav-links" aria-label="Page sections">
+			<a href="#court">COURT</a>
+			<a href="#roster">ROSTER</a>
+			<a href="#studio">SYNTHESIS</a>
+		</nav>
+
+		<div class={['system-pill', { offline: !engineOnline }]}>
+			<i></i>
+			<span>{engineOnline ? 'ENGINE ONLINE' : 'ENGINE STANDBY'}</span>
+			{#if gpuPermits !== null}
+				<em>GPU ×{gpuPermits}</em>
+			{/if}
+		</div>
+	</header>
+
+	<section class="hero" id="top">
+		<div class="court-lines" aria-hidden="true"></div>
+		<div class="hero-glow" aria-hidden="true"></div>
+
+		<div class="hero-copy">
+			<div class="eyebrow">
+				<span class="live-dot"></span>
+				COURT 01 <b>//</b> LIVE NEURAL SYNTHESIS
+			</div>
+			<p class="jp-accent" lang="ja">声を、コートへ。</p>
+			<h1>
+				MAKE EVERY
+				<span class="line-two"><em>WORD</em> COUNT.</span>
+			</h1>
+			<p class="intro">
+				Kokoro-powered speech with the energy of a fifth-set rally. Pick a player, call your play,
+				and send studio-grade voice over the net in under a second.
+			</p>
+
+			<div class="hero-actions">
+				<a class="cta primary" href="#studio">CALL THE PLAY <span>↗</span></a>
+				<a class="cta ghost" href="#roster">MEET THE ROSTER <span>↓</span></a>
+			</div>
+
+			<div class="hero-stats">
+				<div>
+					<strong>82M</strong>
+					<small>KOKORO PARAMS</small>
+				</div>
+				<div>
+					<strong>24kHz</strong>
+					<small>STUDIO WAV</small>
+				</div>
+				<div>
+					<strong>CUDA</strong>
+					<small>RTX ACCELERATED</small>
+				</div>
+				<div>
+					<strong>&lt;1s</strong>
+					<small>WARM RESPONSE</small>
+				</div>
+			</div>
+		</div>
+
+		<aside class="hero-card" aria-label="Featured player">
+			<div class="hero-card-frame">
+				<div class="card-sun" aria-hidden="true"></div>
+				<img class="hero-char" src={activeCharacter.image} alt={`${activeCharacter.name} ${activeCharacter.surname}, ${activeCharacter.role}`} />
+				<div class="hero-card-shadow" aria-hidden="true"></div>
+				<span class="vertical-kanji" lang="ja">烏野</span>
+				<span class="giant-number">{activeCharacter.number}</span>
+				<div class="hero-card-meta">
+					<div>
+						<small>NOW ON COURT · #{activeCharacter.number}</small>
+						<strong>{activeCharacter.name}</strong>
+						<span class="hero-surname">{activeCharacter.surname}</span>
+						<span>{activeCharacter.title} · {activeCharacter.role}</span>
+					</div>
+					<div class="mini-ball" aria-hidden="true">
+						<Volleyball size={32} />
+					</div>
+				</div>
+			</div>
+			<div class="hero-card-tag">
+				<span>#{activeCharacter.number}</span>
+				<p>“{activeCharacter.quote}”</p>
+			</div>
+		</aside>
+	</section>
+
+	<div class="ticker" aria-hidden="true">
+		<div class="ticker-track">
+			{#each [1, 2] as _}
+				<span>KOKORO 82M</span><b>◆</b>
+				<span>CUDA POWERED</span><b>◆</b>
+				<span>KARASUNO COURT</span><b>◆</b>
+				<span>SYNC + ASYNC</span><b>◆</b>
+				<span>NEURAL SPEECH</span><b>◆</b>
+				<span>FLY HIGH</span><b>◆</b>
+			{/each}
+		</div>
+	</div>
+
+	<section class="roster-section" id="roster">
+		<div class="section-head">
+			<div>
+				<span class="section-index">01 / ROSTER</span>
+				<h2>CHOOSE YOUR <em>ACE.</em></h2>
+			</div>
+			<p>
+				Five court personalities, one elite voice engine. Tap a player to load them into the
+				starting lineup and shift the console colors to match their jersey.
+			</p>
+		</div>
+
+		<div class="roster-grid">
+			{#each rosterView as character, index}
+				<button
+					class={['character-card', { selected: character.selected, loading: character.loading }]}
+					style="--local: {character.accent}"
+					onclick={() => selectCharacter(character)}
+					disabled={isWorking || (busyAction !== null && !character.loading)}
+					aria-pressed={character.selected}
+					aria-busy={character.loading}
+				>
+					<div class="character-portrait">
+						<span class="card-number">{character.number}</span>
+						<img src={character.image} alt={`${character.name} ${character.surname}, ${character.role}`} />
+						<div class="portrait-sheen" aria-hidden="true"></div>
+						<span class="role-chip">{character.role}</span>
+					</div>
+					<div class="character-info">
+						<div class="character-heading">
+							<div>
+								<small>PLAYER {String(index + 1).padStart(2, '0')} · #{character.number} · {character.year}</small>
+								<strong>{character.name}</strong>
+								<span class="surname">{character.surname}</span>
+							</div>
+							<span class="select-mark">
+								{#if character.loading}
+									<Volleyball size={20} />
+								{:else if character.selected}
+									ON COURT
+								{:else}
+									SELECT
+								{/if}
+							</span>
+						</div>
+						<div class="stat-list">
+							{#each character.stats as stat}
+								<div class="stat-row">
+									<span>{stat.label}</span>
+									<i><b style="width: {stat.value}%"></b></i>
+									<em>{stat.value}</em>
+								</div>
+							{/each}
+						</div>
+					</div>
+				</button>
+			{/each}
+		</div>
+	</section>
+
+	<section class="studio" id="studio">
+		<div class="section-head compact">
+			<div>
+				<span class="section-index">02 / SYNTHESIS</span>
+				<h2>CALL THE <em>PLAY.</em></h2>
+			</div>
+			<p>Write the script, set the tempo, and spike it through the engine. Every action button runs its own volleyball animation while the play is live.</p>
+		</div>
+
+		<div class="court">
+			<div class="panel composer">
+				<div class="panel-heading">
+					<div>
+						<span class="panel-id">01</span>
+						<h3>Play script</h3>
+					</div>
+					<div class={['count', { over: text.length > 800 }]}>{text.length} / 800</div>
+				</div>
+
+				<label for="script">SCRIPT</label>
+				<div class="textarea-wrap">
+					<textarea id="script" bind:value={text} maxlength="4000" rows="7" placeholder="Type something worth saying…"></textarea>
+					<span class="textarea-corner" aria-hidden="true"></span>
+				</div>
+
+				<div class="quick-label">QUICK SERVE</div>
+				<div class="preset-row">
+					{#each presetView as preset}
+						<button
+							class={['preset-btn', { loading: preset.loading }]}
+							onclick={() => playPreset(preset)}
+							disabled={busyAction !== null}
+							aria-busy={preset.loading}
+						>
+							{#if preset.loading}
+								<Volleyball size={18} />
+								<span>SPIKING…</span>
+							{:else}
+								<span>{preset.label}</span>
+								<em>↗</em>
+							{/if}
+						</button>
+					{/each}
+				</div>
+
+				<div class="controls">
+					<div class="field">
+						<label for="voice">VOICE</label>
+						<select id="voice" bind:value={voice}>
+							<option value="demo">Demo · af_heart</option>
+						</select>
+					</div>
+					<div class="field">
+						<label for="mode">MODE</label>
+						<select id="mode" bind:value={mode}>
+							<option value="sync">Sync · direct WAV</option>
+							<option value="async">Async · job queue</option>
+						</select>
+					</div>
+					<div class="field speed">
+						<label for="speed">PACE <b>{speed.toFixed(1)}×</b></label>
+						<input id="speed" type="range" min="0.5" max="1.5" step="0.1" bind:value={speed} />
+					</div>
+				</div>
+
+				<button
+					class={['spike-btn', { loading: busyAction === 'main' }]}
+					onclick={() => synthesize('main')}
+					disabled={busyAction !== null}
+					aria-busy={busyAction === 'main'}
+				>
+					<span class="spike-copy">
+						{#if busyAction === 'main'}
+							<Volleyball size={26} />
+							<span>
+								<b>IN PLAY</b>
+								<small>Running {activeCharacter.name} through the engine…</small>
+							</span>
+						{:else}
+							<span>
+								<b>SEND THE SPIKE</b>
+								<small>SYNC · WAV · {speed.toFixed(1)}× PACE</small>
+							</span>
+						{/if}
+					</span>
+					<span class="spike-badge">{#if busyAction === 'main'}●{:else}↗{/if}</span>
+				</button>
+			</div>
+
+			<div class="side-stack">
+				<div class="panel scoreboard">
+					<div class="panel-heading compact">
+						<div>
+							<span class="panel-id">02</span>
+							<h3>Match board</h3>
+						</div>
+						<span class="set-badge">SET 5</span>
+					</div>
+					<div class="score-line">
+						<div>
+							<small>ENGINE</small>
+							<strong>{isWorking ? 'LIVE' : 'READY'}</strong>
+						</div>
+						<div class="versus">VS</div>
+						<div>
+							<small>LATENCY</small>
+							<strong>{duration || '—'}</strong>
+						</div>
+					</div>
+					<div class="status-row">
+						<span class={['status-dot', { busy: isWorking }]}></span>
+						<p>{status}</p>
+					</div>
+					<div class="meta-grid">
+						<div>
+							<small>PLAYER</small>
+							<strong>{activeCharacter.surname} #{activeCharacter.number}</strong>
+						</div>
+						<div>
+							<small>DEVICE</small>
+							<strong>{engineOnline ? 'CUDA · GPU' : 'STANDBY'}</strong>
+						</div>
+					</div>
+				</div>
+
+				<div class="panel audio-panel">
+					<div class="panel-heading compact">
+						<div>
+							<span class="panel-id">03</span>
+							<h3>Playback</h3>
+						</div>
+						{#if audioUrl}
+							<span class="ready-chip">READY</span>
+						{/if}
+					</div>
+					{#if audioUrl}
+						<div class="now-playing">
+							<div class="disc" aria-hidden="true"><Volleyball size={38} /></div>
+							<div>
+								<strong>VOICE FORGE OUTPUT</strong>
+								<small>{activeCharacter.name} {activeCharacter.surname} · {duration}</small>
+							</div>
+						</div>
+						<audio controls src={audioUrl}></audio>
+						<a class="download" href={audioUrl} download="voice-forge.wav">DOWNLOAD WAV <span>↓</span></a>
+					{:else}
+						<div class="empty-player">
+							<div class="play-icon">▶</div>
+							<p>Your synth lands here</p>
+							<small>WAV · 24 kHz · mono</small>
+						</div>
+					{/if}
+				</div>
+
+				<div class="panel rally-log">
+					<div class="log-title">RALLY FEED</div>
+					<div class="log-list">
+						{#each log as item}
+							<div class="log-row {item.kind}">
+								<span>{item.kind === 'success' ? '✓' : item.kind === 'error' ? '!' : '•'}</span>
+								<p>{item.text}</p>
+							</div>
+						{/each}
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<footer id="court">
+		<div class="footer-brand">
+			<span class="crest small">VF</span>
 			<div>
 				<strong>VOICE FORGE</strong>
-				<span>NEURAL SPEECH CONTROL</span>
+				<small>KARASUNO COURT · NEURAL SPEECH CONTROL</small>
 			</div>
 		</div>
-		<div class="system"><i></i> ENGINE ONLINE</div>
-	</nav>
-
-	<section class="hero">
-		<div class="hero-copy">
-			<p class="eyebrow">COURT 01 · LIVE SYNTHESIS</p>
-			<h1>MAKE EVERY<br /><em>WORD</em> COUNT.</h1>
-			<p class="intro">Direct Kokoro-powered speech from a focused, high-energy match-day console.</p>
-		</div>
-		<div class="ball" aria-hidden="true">
-			<div class="ball-core">
-				<span></span><span></span><span></span>
-			</div>
-		</div>
-	</section>
-
-	<section class="court">
-		<div class="panel composer">
-			<div class="panel-heading">
-				<div>
-					<span>01</span>
-					<h2>Call the play</h2>
-				</div>
-				<div class="count">{text.length} / 800</div>
-			</div>
-
-			<label for="script">SCRIPT</label>
-			<textarea id="script" bind:value={text} maxlength="4000" rows="7"></textarea>
-
-			<div class="controls">
-				<div class="field">
-					<label for="voice">VOICE</label>
-					<select id="voice" bind:value={voice}>
-						<option value="demo">Demo · af_heart</option>
-					</select>
-				</div>
-				<div class="field">
-					<label for="mode">MODE</label>
-					<select id="mode" bind:value={mode}>
-						<option value="sync">Sync · direct WAV</option>
-						<option value="async">Async · job queue</option>
-					</select>
-				</div>
-				<div class="field speed">
-					<label for="speed">PACE <b>{speed.toFixed(1)}×</b></label>
-					<input id="speed" type="range" min="0.5" max="1.5" step="0.1" bind:value={speed} />
-				</div>
-			</div>
-
-			<button class={isWorking ? 'loading' : ''} onclick={synthesize} disabled={isWorking}>
-				<span>{isWorking ? 'IN PLAY' : 'SEND THE SPIKE'}</span>
-				<b>↗</b>
-			</button>
-		</div>
-
-		<div class="side-stack">
-			<div class="panel scoreboard">
-				<div class="score-title">SYNTHESIS STATUS</div>
-				<div class="score-line">
-					<div><small>ENGINE</small><strong>{isWorking ? 'LIVE' : 'READY'}</strong></div>
-					<div class="versus">VS</div>
-					<div><small>LATENCY</small><strong>{duration || '—'}</strong></div>
-				</div>
-				<div class="status">{status}</div>
-			</div>
-
-			<div class="panel audio-panel">
-				<div class="panel-heading compact">
-					<div><span>02</span><h2>Playback</h2></div>
-				</div>
-				{#if audioUrl}
-					<audio controls src={audioUrl}></audio>
-					<a class="download" href={audioUrl} download="voice-forge.wav">Download WAV ↓</a>
-				{:else}
-					<div class="empty-player">
-						<div class="play-icon">▶</div>
-						<p>Audio lands here</p>
-					</div>
-				{/if}
-			</div>
-
-			<div class="panel rally-log">
-				<div class="log-title">RALLY FEED</div>
-				{#each log as item}
-					<div class="log-row {item.kind}">
-						<span>{item.kind === 'success' ? '✓' : item.kind === 'error' ? '!' : '•'}</span>
-						<p>{item.text}</p>
-					</div>
-				{/each}
-			</div>
-		</div>
-	</section>
+		<p>Kokoro 82M · ONNX Runtime CUDA 12 · SvelteKit + Axum</p>
+	</footer>
 </main>
