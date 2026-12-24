@@ -1,0 +1,11 @@
+node_modules
+.remotion
+out
+
+# Imported/generated media stays out of git. Keep directory placeholders.
+public/media/audio/*
+!public/media/audio/.gitkeep
+public/media/music/*
+!public/media/music/.gitkeep
+public/media/characters/*
+!public/media/characters/.gitkeep

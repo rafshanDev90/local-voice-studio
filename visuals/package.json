@@ -1,0 +1,33 @@
+{
+	"name": "visual-forge",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Remotion workspace for Voice Forge video visualizations",
+	"type": "module",
+	"scripts": {
+		"studio": "remotion studio src/index.ts",
+		"render:cli": "npm run probe:audio && remotion render src/index.ts Phase0Probe out/phase0-probe-cli.mp4",
+		"still": "remotion still src/index.ts Phase0Probe out/phase0-poster.png --frame=45",
+		"probe:audio": "node scripts/create-probe-audio.mjs",
+		"probe:render": "node scripts/render-probe.mjs",
+		"probe": "npm run probe:audio && npm run probe:render",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@remotion/bundler": "4.0.551",
+		"@remotion/cli": "4.0.551",
+		"@remotion/media": "4.0.551",
+		"@remotion/renderer": "4.0.551",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"remotion": "4.0.551"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.0",
+		"@types/react-dom": "19.3.0",
+		"typescript": "5.9.3"
+	},
+	"engines": {
+		"node": ">=20.19.0"
+	}
+}
