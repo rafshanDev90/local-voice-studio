@@ -11,20 +11,30 @@
 		"probe:audio": "node scripts/create-probe-audio.mjs",
 		"probe:render": "node scripts/render-probe.mjs",
 		"probe": "npm run probe:audio && npm run probe:render",
+		"project:import": "tsx scripts/import-voice.ts",
+		"project:sync": "tsx scripts/sync-registry.ts",
+		"project:render": "tsx scripts/render-project.ts",
+		"project:demo": "tsx scripts/create-demo-projects.ts",
+		"check": "npm run typecheck && tsx scripts/sync-registry.ts --check",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@remotion/bundler": "4.0.551",
 		"@remotion/cli": "4.0.551",
+		"@remotion/fonts": "4.0.551",
 		"@remotion/media": "4.0.551",
+		"@remotion/media-utils": "4.0.551",
 		"@remotion/renderer": "4.0.551",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"remotion": "4.0.551"
+		"remotion": "4.0.551",
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
+		"@types/node": "26.6.12",
 		"@types/react": "19.3.0",
 		"@types/react-dom": "19.3.0",
+		"tsx": "4.23.16",
 		"typescript": "5.9.3"
 	},
 	"engines": {

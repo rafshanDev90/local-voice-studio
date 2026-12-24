@@ -1,0 +1,138 @@
+{
+	"version": 1,
+	"slug": "karasuno-ace-short",
+	"title": "Karasuno Ace Short",
+	"template": "voice-short",
+	"fps": 30,
+	"playerId": "asahi",
+	"audio": {
+		"src": "projects/karasuno-ace-short/voice.wav",
+		"voiceId": "am_michael",
+		"voiceName": "Michael",
+		"voiceDescription": "deep, confident",
+		"language": "en-us",
+		"accent": "US",
+		"gender": "male",
+		"speed": 1.3,
+		"source": "voice-forge-output",
+		"originalFile": "demo-am_michael.wav",
+		"text": "People said I was too slow to be an ace. They said the net was too high. But every spike I hit is proof: you do not need to be born great. You just keep swinging until the court learns your name.",
+		"durationInSeconds": 14.925,
+		"sampleRate": 24000,
+		"channels": 1,
+		"bitsPerSample": 16,
+		"sha256": "0ac519cc1f79f707307c67a0dea05d2987b957cce6e581a9c49dd1823aac72cd"
+	},
+	"content": {
+		"brand": "VOICE FORGE",
+		"eyebrow": "VISUAL FORGE // 9:16",
+		"series": "KARASUNO VOICE SERIES",
+		"handle": "@voiceforge",
+		"cta": "SEND IT TO THE FORGE",
+		"footer": "Kokoro Michael · 24 kHz WAV · 1.3× pace"
+	},
+	"timing": {
+		"tailSeconds": 0.5
+	},
+	"scenes": [
+		{
+			"type": "hook",
+			"start": 0,
+			"end": 2.9,
+			"kicker": "KARASUNO // #3 // ASAHI AZUMANE",
+			"title": "THE ACE\nTHEY DOUBTED",
+			"subtitle": "Height is not the only thing that makes an ace."
+		},
+		{
+			"type": "waveform",
+			"start": 2.9,
+			"end": 6.7,
+			"kicker": "LIVE AUDIO ANALYSIS",
+			"title": "HEAR THE\nDIFFERENCE",
+			"subtitle": "Real neural speech, spectrum, and waveform in motion."
+		},
+		{
+			"type": "character",
+			"start": 6.7,
+			"end": 10.9,
+			"kicker": "SCOUTING REPORT // ACE",
+			"title": "POWER.\nPRESENCE.",
+			"subtitle": "Height is not the only thing that makes an ace."
+		},
+		{
+			"type": "end",
+			"start": 10.9,
+			"end": 15.425,
+			"kicker": "VISUAL FORGE // 9:16",
+			"title": "SEND IT\nTO THE FORGE",
+			"subtitle": "One voice, one WAV, one vertical cut."
+		}
+	],
+	"captions": [
+		{
+			"start": 0.42,
+			"end": 0.95,
+			"text": "People said"
+		},
+		{
+			"start": 0.95,
+			"end": 1.85,
+			"text": "I was too slow"
+		},
+		{
+			"start": 1.85,
+			"end": 3.12,
+			"text": "to be an ace.",
+			"emphasis": "ace"
+		},
+		{
+			"start": 3.6,
+			"end": 4.4,
+			"text": "They said the net"
+		},
+		{
+			"start": 4.4,
+			"end": 5.38,
+			"text": "was too high."
+		},
+		{
+			"start": 5.9,
+			"end": 7,
+			"text": "But every spike I hit"
+		},
+		{
+			"start": 7,
+			"end": 8.18,
+			"text": "is proof:",
+			"emphasis": "proof"
+		},
+		{
+			"start": 8.55,
+			"end": 9.3,
+			"text": "You do not need"
+		},
+		{
+			"start": 9.3,
+			"end": 10.52,
+			"text": "to be born great.",
+			"emphasis": "great"
+		},
+		{
+			"start": 11.08,
+			"end": 12.2,
+			"text": "You just keep swinging",
+			"emphasis": "swinging"
+		},
+		{
+			"start": 12.2,
+			"end": 13.12,
+			"text": "until the court"
+		},
+		{
+			"start": 13.12,
+			"end": 14.28,
+			"text": "learns your name.",
+			"emphasis": "name"
+		}
+	]
+}

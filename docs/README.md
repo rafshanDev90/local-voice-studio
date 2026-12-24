@@ -4,6 +4,10 @@
 
 Voice Forge is a Rust/Axum text-to-speech service backed by Kokoro. The SvelteKit frontend in `frontend/` provides a court-themed synthesis console.
 
+## Production standards
+
+For network-facing deployments, follow [Production Application Rules](RULES.md). This repository's local loopback setup is not a production security model.
+
 ## Run locally
 
 Start the Rust API:
