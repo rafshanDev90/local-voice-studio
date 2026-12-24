@@ -1,15 +1,17 @@
 use async_trait::async_trait;
-use kokoro_micro::TtsEngine as KokoroTts;
+use kokoro_micro::{Device, TtsEngine as KokoroTts};
 use tokio::sync::Mutex;
+use std::time::Instant;
 
 use super::traits::{ChunkRequest, EngineCapabilities, EngineError, TtsEngine};
 
 /// Wraps `kokoro-micro` behind our `TtsEngine` trait.
 ///
 /// On first use, model files are downloaded to `~/.cache/k/`
-/// (`0.onnx` ~310 MB + `0.bin` ~27 MB). Enable the `cuda` feature on
-/// `kokoro-micro` to run on the GPU; the default `Device::Auto` falls
-/// back to CPU if CUDA is not available.
+/// (`0.onnx` ~310 MB + `0.bin` ~27 MB). Build with the `cuda` feature to
+/// enable the CUDA execution provider. `KOKORO_DEVICE` selects
+/// `auto`, `cpu`, `gpu`, or `gpu:<index>`; it defaults to `gpu` in `cuda`
+/// builds (fail instead of silently running on CPU) and `cpu` otherwise.
 pub struct KokoroEngine {
     inner: Mutex<KokoroTts>,
     default_voice: String,
@@ -17,14 +19,37 @@ pub struct KokoroEngine {
 
 impl KokoroEngine {
     pub async fn new() -> Result<Self, EngineError> {
-        tracing::info!("loading kokoro (first run downloads ~337 MB to ~/.cache/k/)");
-        let inner = KokoroTts::new()
+        // `cuda` builds default to strict GPU selection so a broken CUDA
+        // install fails loudly instead of silently dropping back to CPU.
+        // Set KOKORO_DEVICE=auto to allow that fallback, or cpu to force CPU.
+        let device_name = std::env::var("KOKORO_DEVICE").unwrap_or_else(|_| {
+            if cfg!(feature = "cuda") {
+                "gpu".to_string()
+            } else {
+                "cpu".to_string()
+            }
+        });
+        let device = Device::parse(&device_name)
+            .map_err(|e| EngineError::Backend(format!("KOKORO_DEVICE: {e}")))?;
+
+        tracing::info!(%device, "loading kokoro (first run downloads ~337 MB to ~/.cache/k/)");
+        let inner = KokoroTts::new_on_device(device)
             .await
             .map_err(|e| EngineError::Backend(format!("kokoro init: {e}")))?;
 
         let default_voice = std::env::var("KOKORO_DEFAULT_VOICE")
             .unwrap_or_else(|_| "af_heart".to_string());
-        tracing::info!(%default_voice, "kokoro ready");
+        let warmup_started = Instant::now();
+        let warmup = inner
+            .synthesize_with_options("Warmup.", Some(&default_voice), 1.0, 1.0, None)
+            .map_err(|e| EngineError::Backend(format!("kokoro warmup: {e}")))?;
+        tracing::info!(
+            %default_voice,
+            backend = %inner.backend(),
+            warmup_ms = warmup_started.elapsed().as_millis(),
+            warmup_samples = warmup.len(),
+            "kokoro ready"
+        );
 
         Ok(Self {
             inner: Mutex::new(inner),

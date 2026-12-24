@@ -9,6 +9,7 @@ use std::time::Instant;
 use sqlx::SqlitePool;
 use tokio::sync::{broadcast, mpsc, Semaphore};
 use crate::{
+    cache,
     config::Config,
     dsp,
     engines::{traits::ChunkRequest, EngineRegistry},
@@ -78,15 +79,31 @@ async fn process_job(job_id: &str, ctx: &JobContext) -> anyhow::Result<()> {
     let mut all_samples: Vec<f32> = Vec::new();
     for (idx, chunk_text) in chunks.iter().enumerate() {
         let permit = ctx.gpu_semaphore.acquire().await?;
-            let req = ChunkRequest {
-            text: chunk_text.clone(),
-            voice_id: voice_id.clone(),
-            voice: voice_name.clone(),
-            speed: default_speed as f32,
-            exaggeration: 0.5,
-            cfg_weight: 0.5,
+        let cache_path = cache::chunk_path(
+            &ctx.config.storage_dir.join("cache"),
+            &voice_name,
+            chunk_text,
+            default_speed as f32,
+        );
+        let mut pcm = match cache::read_pcm(&cache_path) {
+            Ok(pcm) => pcm,
+            Err(_) => {
+                let req = ChunkRequest {
+                    text: chunk_text.clone(),
+                    voice_id: voice_id.clone(),
+                    voice: voice_name.clone(),
+                    speed: default_speed as f32,
+                    exaggeration: 0.5,
+                    cfg_weight: 0.5,
+                };
+                let mut pcm = engine.synthesize(&req).await?;
+                dsp::peak_normalize(&mut pcm, -1.0)?;
+                if let Err(error) = cache::write_pcm(&cache_path, &pcm) {
+                    tracing::warn!(%error, path = %cache_path.display(), "failed to write PCM chunk cache");
+                }
+                pcm
+            }
         };
-        let mut pcm = engine.synthesize(&req).await?;
         dsp::peak_normalize(&mut pcm, -1.0)?;
         all_samples.extend_from_slice(&pcm);
         drop(permit);

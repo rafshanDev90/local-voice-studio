@@ -8,6 +8,7 @@ mod models;
 mod routes;
 mod state;
 mod text;
+mod cache;
 
 use anyhow::Context;
 use axum::Router;
