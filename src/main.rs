@@ -9,6 +9,7 @@ mod routes;
 mod state;
 mod text;
 mod cache;
+mod voices;
 
 use anyhow::Context;
 use axum::Router;
@@ -37,6 +38,9 @@ async fn main() -> anyhow::Result<()> {
     let db = db::init(&config.database_url)
         .await
         .context("init db + migrations")?;
+    voices::seed_catalog(&db)
+        .await
+        .context("seed kokoro voice catalog")?;
 
     let (job_tx, job_rx) = mpsc::channel::<String>(config.queue_capacity);
     let (event_tx, _) = broadcast::channel::<models::JobEvent>(256);

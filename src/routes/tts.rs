@@ -43,7 +43,7 @@ pub async fn create_tts(
     .fetch_optional(&state.db)
     .await?;
     let (engine_id, voice_name, default_speed) =
-        voice_row.unwrap_or_else(|| ("kokoro".into(), "af_heart".into(), 1.0));
+        voice_row.unwrap_or_else(|| ("kokoro".into(), "af_heart".into(), 1.3));
     let engine = state
         .engines
         .get(&engine_id)

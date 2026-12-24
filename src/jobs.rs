@@ -61,7 +61,7 @@ async fn process_job(job_id: &str, ctx: &JobContext) -> anyhow::Result<()> {
     .fetch_optional(&ctx.db)
     .await?;
     let (engine_id, voice_name, default_speed) = voice_row
-        .unwrap_or_else(|| ("kokoro".into(), "af_heart".into(), 1.0));
+        .unwrap_or_else(|| ("kokoro".into(), "af_heart".into(), 1.3));
 
     let engine = ctx.engines.get(&engine_id)
         .ok_or_else(|| anyhow::anyhow!("engine '{engine_id}' not registered"))?;

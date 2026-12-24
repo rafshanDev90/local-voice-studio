@@ -1,0 +1,33 @@
+[
+  {"kokoro_name":"af_heart",   "display_name":"Heart",   "gender":"female","language":"en-us","accent":"US","description":"warm, narrator","featured":true,  "sort_order":10},
+  {"kokoro_name":"af_bella",   "display_name":"Bella",   "gender":"female","language":"en-us","accent":"US","description":"bright, expressive","featured":true,  "sort_order":20},
+  {"kokoro_name":"af_nicole",  "display_name":"Nicole",  "gender":"female","language":"en-us","accent":"US","description":"soft, calm","featured":false, "sort_order":30},
+  {"kokoro_name":"af_sarah",   "display_name":"Sarah",   "gender":"female","language":"en-us","accent":"US","description":"clear, newsreader","featured":true,  "sort_order":40},
+  {"kokoro_name":"af_sky",     "display_name":"Sky",     "gender":"female","language":"en-us","accent":"US","description":"airy, light","featured":false, "sort_order":50},
+  {"kokoro_name":"af_alloy",   "display_name":"Alloy",   "gender":"female","language":"en-us","accent":"US","description":"neutral, even","featured":false, "sort_order":60},
+  {"kokoro_name":"af_aoede",   "display_name":"Aoede",   "gender":"female","language":"en-us","accent":"US","description":"melodic, smooth","featured":false, "sort_order":70},
+  {"kokoro_name":"af_jessica", "display_name":"Jessica", "gender":"female","language":"en-us","accent":"US","description":"conversational","featured":false, "sort_order":80},
+  {"kokoro_name":"af_kore",    "display_name":"Kore",    "gender":"female","language":"en-us","accent":"US","description":"rich, deep","featured":false, "sort_order":90},
+  {"kokoro_name":"af_nova",    "display_name":"Nova",    "gender":"female","language":"en-us","accent":"US","description":"energetic","featured":false, "sort_order":100},
+  {"kokoro_name":"af_river",   "display_name":"River",   "gender":"female","language":"en-us","accent":"US","description":"calm, steady","featured":false, "sort_order":110},
+
+  {"kokoro_name":"am_adam",    "display_name":"Adam",    "gender":"male",  "language":"en-us","accent":"US","description":"standard, narrator","featured":true,  "sort_order":120},
+  {"kokoro_name":"am_michael", "display_name":"Michael", "gender":"male",  "language":"en-us","accent":"US","description":"deep, confident","featured":true,  "sort_order":130},
+  {"kokoro_name":"am_onyx",    "display_name":"Onyx",    "gender":"male",  "language":"en-us","accent":"US","description":"deep, authoritative","featured":false, "sort_order":140},
+  {"kokoro_name":"am_echo",    "display_name":"Echo",    "gender":"male",  "language":"en-us","accent":"US","description":"clear, even","featured":false, "sort_order":150},
+  {"kokoro_name":"am_eric",    "display_name":"Eric",    "gender":"male",  "language":"en-us","accent":"US","description":"conversational","featured":false, "sort_order":160},
+  {"kokoro_name":"am_fenrir",  "display_name":"Fenrir",  "gender":"male",  "language":"en-us","accent":"US","description":"gravelly, character","featured":false, "sort_order":170},
+  {"kokoro_name":"am_liam",    "display_name":"Liam",    "gender":"male",  "language":"en-us","accent":"US","description":"young, light","featured":false, "sort_order":180},
+  {"kokoro_name":"am_puck",    "display_name":"Puck",    "gender":"male",  "language":"en-us","accent":"US","description":"playful, quick","featured":false, "sort_order":190},
+  {"kokoro_name":"am_santa",   "display_name":"Santa",   "gender":"male",  "language":"en-us","accent":"US","description":"warm, older","featured":false, "sort_order":200},
+
+  {"kokoro_name":"bf_emma",    "display_name":"Emma",    "gender":"female","language":"en-gb","accent":"UK","description":"polished, BBC","featured":true,  "sort_order":210},
+  {"kokoro_name":"bf_alice",   "display_name":"Alice",   "gender":"female","language":"en-gb","accent":"UK","description":"soft, warm","featured":false, "sort_order":220},
+  {"kokoro_name":"bf_isabella","display_name":"Isabella","gender":"female","language":"en-gb","accent":"UK","description":"elegant, clear","featured":false, "sort_order":230},
+  {"kokoro_name":"bf_lily",    "display_name":"Lily",    "gender":"female","language":"en-gb","accent":"UK","description":"gentle, bright","featured":false, "sort_order":240},
+
+  {"kokoro_name":"bm_george",  "display_name":"George",  "gender":"male",  "language":"en-gb","accent":"UK","description":"classic, refined","featured":true,  "sort_order":250},
+  {"kokoro_name":"bm_daniel",  "display_name":"Daniel",  "gender":"male",  "language":"en-gb","accent":"UK","description":"newsreader, crisp","featured":false, "sort_order":260},
+  {"kokoro_name":"bm_fable",   "display_name":"Fable",   "gender":"male",  "language":"en-gb","accent":"UK","description":"storyteller, warm","featured":false, "sort_order":270},
+  {"kokoro_name":"bm_lewis",   "display_name":"Lewis",   "gender":"male",  "language":"en-gb","accent":"UK","description":"mature, calm","featured":false, "sort_order":280}
+]

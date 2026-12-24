@@ -8,6 +8,36 @@ use tokio::fs::File;
 use tokio::io::{AsyncReadExt, AsyncSeekExt, SeekFrom};
 use crate::state::AppState;
 
+pub async fn delete_output(
+    State(state): State<AppState>,
+    Path(file): Path<String>,
+) -> Response {
+    if file.is_empty() || file.contains('/') || file.contains("..") {
+        return (StatusCode::BAD_REQUEST, "invalid filename").into_response();
+    }
+
+    let path = state.config.storage_dir.join("outputs").join(&file);
+    match tokio::fs::remove_file(&path).await {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            tracing::error!(%error, path = %path.display(), "failed to delete output file");
+            return (StatusCode::INTERNAL_SERVER_ERROR, "delete failed").into_response();
+        }
+    }
+
+    let rel = format!("outputs/{file}");
+    if let Err(error) = sqlx::query("DELETE FROM jobs WHERE output_path = ?")
+        .bind(rel)
+        .execute(&state.db)
+        .await
+    {
+        tracing::warn!(%error, file, "failed to delete job row for output");
+    }
+
+    StatusCode::NO_CONTENT.into_response()
+}
+
 pub async fn serve(
     State(state): State<AppState>,
     headers: HeaderMap,

@@ -23,6 +23,14 @@ For the CUDA-enabled backend:
 
 The unified script supplies the configured CUDA runtime `LD_LIBRARY_PATH`. `scripts/run-cuda.sh` is also available for running an already-built release binary.
 
+### One-terminal development (Vite + backend)
+
+```bash
+./scripts/dev.sh
+```
+
+This starts the API on `http://127.0.0.1:8080` (or reuses an already healthy instance) and the Vite dev server on `http://127.0.0.1:5173`. Open `http://127.0.0.1:5173`; Vite proxies `/api` requests to the backend. If the browser reports `ERR_CONNECTION_REFUSED` on `/api/v1/tts`, the backend on port 8080 is not running yet—use this script so both processes start together.
+
 ## API
 
 ### Health
@@ -31,6 +39,14 @@ The unified script supplies the configured CUDA runtime `LD_LIBRARY_PATH`. `scri
 curl http://127.0.0.1:8080/api/v1/health
 ```
 
+### Voices
+
+```bash
+curl http://127.0.0.1:8080/api/v1/voices
+```
+
+The catalog lives in `data/kokoro_voices.json`. On startup the backend upserts every entry into the `voices` table (the JSON file is the source of truth; no manual SQL is required) and exposes the list through the API.
+
 ### Synchronous synthesis
 
 Synchronous mode returns `audio/wav` directly and is limited to 800 characters.
@@ -38,7 +54,7 @@ Synchronous mode returns `audio/wav` directly and is limited to 800 characters.
 ```bash
 curl -X POST http://127.0.0.1:8080/api/v1/tts \
   -H 'content-type: application/json' \
-  -d '{"voice_id":"demo","text":"Hello from Voice Forge.","format":"wav","mode":"sync","params":{"speed":1.0}}' \
+  -d '{"voice_id":"af_heart","text":"Hello from Voice Forge.","format":"wav","mode":"sync","params":{"speed":1.0}}' \
   --output voice.wav
 ```
 
@@ -47,7 +63,7 @@ curl -X POST http://127.0.0.1:8080/api/v1/tts \
 ```bash
 curl -X POST http://127.0.0.1:8080/api/v1/tts \
   -H 'content-type: application/json' \
-  -d '{"voice_id":"demo","text":"Hello from Voice Forge.","format":"wav","mode":"async"}'
+  -d '{"voice_id":"af_heart","text":"Hello from Voice Forge.","format":"wav","mode":"async"}'
 ```
 
 The response contains `job_id`, `events_url`, and `audio_url`. Async audio is available from `audio_url` after the job completes.
@@ -59,4 +75,5 @@ The response contains `job_id`, `events_url`, and `audio_url`. Async audio is av
 - Vite development proxy
 - Responsive Karasuno-inspired orange/black interface with five selectable players from `docs/team.md`
 - Karasuno character SVG portraits in `frontend/static/characters/`
+- Kokoro voice catalog loaded from `data/kokoro_voices.json` (28 US/UK voices with featured, gender, accent, and description metadata)
 - Volleyball loading animation on every action button (`frontend/src/lib/components/Volleyball.svelte`)

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import GeneratedVoices from '#lib/components/GeneratedVoices.svelte';
 	import Volleyball from '#lib/components/Volleyball.svelte';
+	import type { GeneratedVoice } from '../lib/types';
 
 	const MIN_LOADING_MS = 650;
 
@@ -22,6 +24,34 @@
 
 	type Preset = { id: string; label: string; text: string };
 
+	type VoiceOption = {
+		id: string;
+		kokoro_name: string;
+		display_name: string;
+		gender: string;
+		language: string;
+		accent: string;
+		description: string;
+		featured: boolean;
+		engine: string;
+		sort_order: number;
+	};
+
+	const fallbackVoices: VoiceOption[] = [
+		{
+			id: 'af_heart',
+			kokoro_name: 'af_heart',
+			display_name: 'Heart',
+			gender: 'female',
+			language: 'en-us',
+			accent: 'US',
+			description: 'warm, narrator',
+			featured: true,
+			engine: 'kokoro',
+			sort_order: 10
+		}
+	];
+
 	const roster: Character[] = [
 		{
 			id: 'asahi',
@@ -35,7 +65,7 @@
 			accent: '#2b8fe6',
 			soft: '#9cd3ff',
 			quote: 'Height is not the only thing that makes an ace.',
-			voice: 'demo',
+			voice: 'am_michael',
 			stats: [
 				{ label: 'POWER', value: 97 },
 				{ label: 'SERVE', value: 93 },
@@ -54,7 +84,7 @@
 			accent: '#f97316',
 			soft: '#ffc38a',
 			quote: 'Nothing hits the floor on my watch.',
-			voice: 'demo',
+			voice: 'am_puck',
 			stats: [
 				{ label: 'REACTION', value: 99 },
 				{ label: 'RECEIVE', value: 98 },
@@ -73,7 +103,7 @@
 			accent: '#4f8fff',
 			soft: '#9dc0ff',
 			quote: 'Give me one second. I will give you the perfect point.',
-			voice: 'demo',
+			voice: 'am_onyx',
 			stats: [
 				{ label: 'CONTROL', value: 99 },
 				{ label: 'VISION', value: 96 },
@@ -92,7 +122,7 @@
 			accent: '#ff6a00',
 			soft: '#ffb066',
 			quote: 'The ball is up. The moment is now.',
-			voice: 'demo',
+			voice: 'am_liam',
 			stats: [
 				{ label: 'JUMP', value: 100 },
 				{ label: 'SPEED', value: 97 },
@@ -111,7 +141,7 @@
 			accent: '#eab308',
 			soft: '#fef08a',
 			quote: 'Read the set. Close the angle. Shut it down.',
-			voice: 'demo',
+			voice: 'bm_george',
 			stats: [
 				{ label: 'REACH', value: 98 },
 				{ label: 'READ', value: 97 },
@@ -141,14 +171,19 @@
 	let text = $state(
 		'Hello. This is Voice Forge speaking with a real neural voice. The quick brown fox jumps over the lazy dog.'
 	);
-	let voice = $state('demo');
+	let voice = $state('af_heart');
+	let voices = $state<VoiceOption[]>(fallbackVoices);
+	let voiceLoading = $state(true);
 	let mode = $state<'sync' | 'async'>('sync');
-	let speed = $state(1);
+	let speed = $state(1.3);
 	let status = $state('Ready for the opening serve');
 	let isWorking = $state(false);
 	let busyAction = $state<string | null>(null);
 	let audioUrl = $state('');
 	let duration = $state('');
+	let generatedVoices = $state<GeneratedVoice[]>([]);
+	let activeGeneratedId = $state<string | null>(null);
+	let deletingId = $state<string | null>(null);
 	let engineOnline = $state(true);
 	let gpuPermits = $state<number | null>(null);
 	let selectedId = $state('shoyo');
@@ -157,6 +192,20 @@
 	]);
 
 	let activeCharacter = $derived(roster.find((character) => character.id === selectedId) ?? roster[0]);
+	let activeVoice = $derived(voices.find((item) => item.id === voice));
+	let activeGenerated = $derived(
+		generatedVoices.find((item) => item.id === activeGeneratedId) ?? generatedVoices[0]
+	);
+	let voiceGroups = $derived.by(() => {
+		const groups = new Map<string, VoiceOption[]>();
+		for (const item of voices) {
+			const label = `${item.accent} · ${item.gender.toUpperCase()}`;
+			const group = groups.get(label);
+			if (group) group.push(item);
+			else groups.set(label, [item]);
+		}
+		return [...groups.entries()].map(([label, items]) => ({ label, items }));
+	});
 	let rosterView = $derived(
 		roster.map((character) => ({
 			...character,
@@ -181,7 +230,27 @@
 		} catch {
 			engineOnline = false;
 		}
+
+		try {
+			const response = await fetch('/api/v1/voices');
+			if (!response.ok) throw new Error('voice catalog unavailable');
+			const catalog = await response.json();
+			if (Array.isArray(catalog) && catalog.length > 0) {
+				voices = catalog;
+				if (!voices.some((item) => item.id === voice)) voice = voices[0].id;
+			}
+		} catch {
+			voices = fallbackVoices;
+			voice = fallbackVoices[0].id;
+		} finally {
+			voiceLoading = false;
+		}
 	});
+
+	function voiceLabel(id: string) {
+		const found = voices.find((item) => item.id === id);
+		return found ? `${found.display_name} (${found.kokoro_name})` : id;
+	}
 
 	function sleep(ms: number) {
 		return new Promise((resolve) => setTimeout(resolve, ms));
@@ -189,6 +258,56 @@
 
 	function addLog(kind: 'info' | 'success' | 'error', message: string) {
 		log = [{ kind, text: message }, ...log].slice(0, 6);
+	}
+
+	function addGeneratedVoice(entry: Omit<GeneratedVoice, 'id' | 'filename' | 'createdAt'>) {
+		const now = Date.now();
+		const id = `clip-${now}-${Math.random().toString(36).slice(2, 8)}`;
+		const item: GeneratedVoice = {
+			...entry,
+			id,
+			filename: `voice-forge-${entry.voiceId}-${now}.wav`,
+			createdAt: new Date(now).toISOString()
+		};
+		generatedVoices = [item, ...generatedVoices];
+		activeGeneratedId = id;
+		return item;
+	}
+
+	async function deleteGenerated(id: string) {
+		if (deletingId) return;
+		const item = generatedVoices.find((entry) => entry.id === id);
+		if (!item) return;
+
+		deletingId = id;
+		const started = performance.now();
+		try {
+			if (item.remotePath) {
+				const response = await fetch(item.remotePath, { method: 'DELETE' });
+				if (!response.ok && response.status !== 404) {
+					throw new Error(await response.text());
+				}
+			}
+
+			const remaining = 420 - (performance.now() - started);
+			if (remaining > 0) await sleep(remaining);
+
+			const nextList = generatedVoices.filter((entry) => entry.id !== id);
+			generatedVoices = nextList;
+			URL.revokeObjectURL(item.audioUrl);
+
+			if (activeGeneratedId === id || audioUrl === item.audioUrl) {
+				const next = nextList[0];
+				activeGeneratedId = next?.id ?? null;
+				audioUrl = next?.audioUrl ?? '';
+				duration = next?.latency ?? '';
+			}
+			addLog('info', `Deleted generated voice ${item.voiceLabel}.`);
+		} catch (error) {
+			addLog('error', error instanceof Error ? error.message : 'Could not delete generated voice.');
+		} finally {
+			deletingId = null;
+		}
 	}
 
 	async function selectCharacter(character: Character) {
@@ -199,7 +318,10 @@
 			selectedId = character.id;
 			voice = character.voice;
 			status = `${character.name} is on the court`;
-			addLog('info', `${character.name} ${character.surname} takes the ${character.title.toLowerCase()} slot.`);
+			addLog(
+				'info',
+				`${character.name} ${character.surname} takes the ${character.title.toLowerCase()} slot · voice ${voiceLabel(character.voice)}.`
+			);
 		} finally {
 			busyAction = null;
 		}
@@ -221,22 +343,30 @@
 		status = 'Taking the set…';
 		addLog('info', 'Sending play to the Voice Forge engine.');
 		const started = performance.now();
+		const requestedText = text;
+		const requestedVoiceId = voice;
+		const requestedMode = mode;
+		const requestedSpeed = speed;
+		const requestedCharacter = activeCharacter;
+		const resultMeta = {
+			voiceId: requestedVoiceId,
+			voiceLabel: voiceLabel(requestedVoiceId),
+			player: `${requestedCharacter.name} ${requestedCharacter.surname} #${requestedCharacter.number}`,
+			text: requestedText,
+			mode: requestedMode,
+			speed: requestedSpeed
+		};
 
 		try {
-			if (audioUrl) {
-				URL.revokeObjectURL(audioUrl);
-				audioUrl = '';
-			}
-
 			const response = await fetch('/api/v1/tts', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
-					voice_id: voice,
-					text,
+					voice_id: requestedVoiceId,
+					text: requestedText,
 					format: 'wav',
-					mode,
-					params: { speed }
+					mode: requestedMode,
+					params: { speed: requestedSpeed }
 				})
 			});
 
@@ -244,17 +374,25 @@
 				throw new Error(await response.text());
 			}
 
-			if (mode === 'sync') {
+			if (requestedMode === 'sync') {
 				const blob = await response.blob();
-				audioUrl = URL.createObjectURL(blob);
-				duration = `${((performance.now() - started) / 1000).toFixed(2)}s`;
+				const url = URL.createObjectURL(blob);
+				const latency = `${((performance.now() - started) / 1000).toFixed(2)}s`;
+				audioUrl = url;
+				duration = latency;
 				status = 'Point secured';
-				addLog('success', `WAV received in ${duration}.`);
+				addLog('success', `WAV received in ${latency}.`);
+				addGeneratedVoice({
+					...resultMeta,
+					audioUrl: url,
+					remotePath: null,
+					latency
+				});
 			} else {
 				const job = await response.json();
 				status = 'Rally in progress';
 				addLog('info', `Job ${job.job_id} queued.`);
-				await waitForOutput(job.audio_url, started);
+				await waitForOutput(job.audio_url, started, resultMeta);
 			}
 		} catch (error) {
 			status = 'Receive failed';
@@ -269,15 +407,22 @@
 		}
 	}
 
-	async function waitForOutput(path: string, started: number) {
+	async function waitForOutput(
+		path: string,
+		started: number,
+		meta: Pick<GeneratedVoice, 'voiceId' | 'voiceLabel' | 'player' | 'text' | 'mode' | 'speed'>
+	) {
 		for (let attempt = 0; attempt < 60; attempt += 1) {
 			const response = await fetch(path);
 			if (response.ok) {
 				const blob = await response.blob();
-				audioUrl = URL.createObjectURL(blob);
-				duration = `${((performance.now() - started) / 1000).toFixed(2)}s`;
+				const url = URL.createObjectURL(blob);
+				const latency = `${((performance.now() - started) / 1000).toFixed(2)}s`;
+				audioUrl = url;
+				duration = latency;
 				status = 'Point secured';
-				addLog('success', `Async output ready in ${duration}.`);
+				addLog('success', `Async output ready in ${latency}.`);
+				addGeneratedVoice({ ...meta, audioUrl: url, remotePath: path, latency });
 				return;
 			}
 			await new Promise((resolve) => setTimeout(resolve, 500));
@@ -288,7 +433,7 @@
 	function playPreset(preset: Preset) {
 		if (busyAction) return;
 		text = preset.text;
-		speed = 1;
+		speed = 1.3;
 		if (mode === 'async') mode = 'sync';
 		synthesize(`preset-${preset.id}`);
 	}
@@ -524,11 +669,26 @@
 				</div>
 
 				<div class="controls">
-					<div class="field">
-						<label for="voice">VOICE</label>
-						<select id="voice" bind:value={voice}>
-							<option value="demo">Demo · af_heart</option>
+					<div class="field voice-field">
+						<label for="voice">VOICE {#if voiceLoading}<em>LOADING…</em>{/if}</label>
+						<select id="voice" bind:value={voice} disabled={busyAction !== null || voiceLoading}>
+							{#each voiceGroups as group}
+								<optgroup label={group.label}>
+									{#each group.items as item}
+										<option value={item.id}>
+											{item.featured ? '★ ' : ''}{item.display_name} · {item.kokoro_name}{item.description ? ` — ${item.description}` : ''}
+										</option>
+									{/each}
+								</optgroup>
+							{/each}
 						</select>
+						{#if activeVoice}
+							<span class="voice-meta">
+								<b>{activeVoice.kokoro_name}</b>
+								<i>{activeVoice.gender} · {activeVoice.language}</i>
+								{activeVoice.description}
+							</span>
+						{/if}
 					</div>
 					<div class="field">
 						<label for="mode">MODE</label>
@@ -538,8 +698,8 @@
 						</select>
 					</div>
 					<div class="field speed">
-						<label for="speed">PACE <b>{speed.toFixed(1)}×</b></label>
-						<input id="speed" type="range" min="0.5" max="1.5" step="0.1" bind:value={speed} />
+						<label for="speed">PACE <b>{speed.toFixed(1)}×{speed === 1.3 ? ' · NORMAL' : ''}</b></label>
+						<input id="speed" type="range" min="0.5" max="2" step="0.1" bind:value={speed} />
 					</div>
 				</div>
 
@@ -622,7 +782,7 @@
 							</div>
 						</div>
 						<audio controls src={audioUrl}></audio>
-						<a class="download" href={audioUrl} download="voice-forge.wav">DOWNLOAD WAV <span>↓</span></a>
+						<a class="download" href={audioUrl} download={activeGenerated?.filename ?? 'voice-forge.wav'}>DOWNLOAD WAV <span>↓</span></a>
 					{:else}
 						<div class="empty-player">
 							<div class="play-icon">▶</div>
@@ -645,6 +805,13 @@
 				</div>
 			</div>
 		</div>
+
+		<GeneratedVoices
+			items={generatedVoices}
+			activeId={activeGeneratedId}
+			deletingId={deletingId}
+			onDelete={deleteGenerated}
+		/>
 	</section>
 
 	<footer id="court">
