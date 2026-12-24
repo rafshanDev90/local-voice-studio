@@ -186,9 +186,17 @@
 	let deletingId = $state<string | null>(null);
 	let engineOnline = $state(true);
 	let gpuPermits = $state<number | null>(null);
+	let queueCapacity = $state<number | null>(null);
+	let elapsedSeconds = $state(0);
+	let isPlaying = $state(false);
+	let errorMessage = $state('');
 	let selectedId = $state('shoyo');
-	let log = $state<Array<{ kind: 'info' | 'success' | 'error'; text: string }>>([
-		{ kind: 'info', text: 'Court systems connected. Awaiting your call.' }
+	let log = $state<Array<{ kind: 'info' | 'success' | 'error'; text: string; time: string }>>([
+		{
+			kind: 'info',
+			text: 'Court systems connected. Awaiting your call.',
+			time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+		}
 	]);
 
 	let activeCharacter = $derived(roster.find((character) => character.id === selectedId) ?? roster[0]);
@@ -199,7 +207,7 @@
 	let voiceGroups = $derived.by(() => {
 		const groups = new Map<string, VoiceOption[]>();
 		for (const item of voices) {
-			const label = `${item.accent} · ${item.gender.toUpperCase()}`;
+			const label = `${item.language.toUpperCase()} · ${item.accent.toUpperCase()} · ${item.gender.toUpperCase()}`;
 			const group = groups.get(label);
 			if (group) group.push(item);
 			else groups.set(label, [item]);
@@ -207,11 +215,19 @@
 		return [...groups.entries()].map(([label, items]) => ({ label, items }));
 	});
 	let rosterView = $derived(
-		roster.map((character) => ({
-			...character,
-			selected: character.id === selectedId,
-			loading: busyAction === `roster-${character.id}`
-		}))
+		roster.map((character) => {
+			const mappedVoice = voices.find((item) => item.id === character.voice);
+			return {
+				...character,
+				selected: character.id === selectedId,
+				loading: busyAction === `roster-${character.id}`,
+				voiceName: mappedVoice?.display_name ?? character.voice,
+				voiceId: mappedVoice?.kokoro_name ?? character.voice,
+				voiceGender: mappedVoice?.gender ?? 'voice',
+				voiceAccent: mappedVoice?.accent ?? 'KOKORO',
+				voiceLanguage: mappedVoice?.language ?? 'auto'
+			};
+		})
 	);
 	let presetView = $derived(
 		presets.map((preset) => ({
@@ -227,6 +243,7 @@
 			const health = await response.json();
 			engineOnline = health.status === 'ok';
 			gpuPermits = typeof health.gpu_permits === 'number' ? health.gpu_permits : null;
+			queueCapacity = typeof health.queue_capacity === 'number' ? health.queue_capacity : null;
 		} catch {
 			engineOnline = false;
 		}
@@ -256,8 +273,22 @@
 		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
 
+	function errorText(error: unknown, fallback: string) {
+		const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+		const clean = raw
+			.replace(/<[^>]*>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+		return clean ? clean.slice(0, 240) : fallback;
+	}
+
 	function addLog(kind: 'info' | 'success' | 'error', message: string) {
-		log = [{ kind, text: message }, ...log].slice(0, 6);
+		const time = new Date().toLocaleTimeString([], {
+			hour: '2-digit',
+			minute: '2-digit',
+			second: '2-digit'
+		});
+		log = [{ kind, text: message, time }, ...log].slice(0, 6);
 	}
 
 	function addGeneratedVoice(entry: Omit<GeneratedVoice, 'id' | 'filename' | 'createdAt'>) {
@@ -301,6 +332,7 @@
 				activeGeneratedId = next?.id ?? null;
 				audioUrl = next?.audioUrl ?? '';
 				duration = next?.latency ?? '';
+				isPlaying = false;
 			}
 			addLog('info', `Deleted generated voice ${item.voiceLabel}.`);
 		} catch (error) {
@@ -329,12 +361,17 @@
 
 	async function synthesize(action = 'main') {
 		if (busyAction) return;
+		errorMessage = '';
 		if (!text.trim()) {
-			addLog('error', 'The rally needs text before it can begin.');
+			const message = 'The rally needs text before it can begin.';
+			errorMessage = message;
+			addLog('error', message);
 			return;
 		}
 		if (mode === 'sync' && text.length > 800) {
-			addLog('error', 'Sync mode supports up to 800 characters.');
+			const message = 'Sync mode supports up to 800 characters.';
+			errorMessage = message;
+			addLog('error', message);
 			return;
 		}
 
@@ -343,6 +380,10 @@
 		status = 'Taking the set…';
 		addLog('info', 'Sending play to the Voice Forge engine.');
 		const started = performance.now();
+		elapsedSeconds = 0;
+		const elapsedTimer = setInterval(() => {
+			elapsedSeconds = (performance.now() - started) / 1000;
+		}, 100);
 		const requestedText = text;
 		const requestedVoiceId = voice;
 		const requestedMode = mode;
@@ -380,6 +421,7 @@
 				const latency = `${((performance.now() - started) / 1000).toFixed(2)}s`;
 				audioUrl = url;
 				duration = latency;
+				isPlaying = false;
 				status = 'Point secured';
 				addLog('success', `WAV received in ${latency}.`);
 				addGeneratedVoice({
@@ -395,13 +437,16 @@
 				await waitForOutput(job.audio_url, started, resultMeta);
 			}
 		} catch (error) {
+			const message = errorText(error, 'Unexpected API error.');
+			errorMessage = message;
 			status = 'Receive failed';
-			addLog('error', error instanceof Error ? error.message : 'Unexpected API error.');
+			addLog('error', message);
 		} finally {
 			// Keep the volleyball animation on screen long enough to read, even
 			// when the CUDA backend returns a cached result almost instantly.
 			const remaining = MIN_LOADING_MS - (performance.now() - started);
 			if (remaining > 0) await sleep(remaining);
+			clearInterval(elapsedTimer);
 			isWorking = false;
 			busyAction = null;
 		}
@@ -420,6 +465,7 @@
 				const latency = `${((performance.now() - started) / 1000).toFixed(2)}s`;
 				audioUrl = url;
 				duration = latency;
+				isPlaying = false;
 				status = 'Point secured';
 				addLog('success', `Async output ready in ${latency}.`);
 				addGeneratedVoice({ ...meta, audioUrl: url, remotePath: path, latency });
@@ -454,6 +500,14 @@
 </svelte:head>
 
 <main style="--accent: {activeCharacter.accent}; --accent-soft: {activeCharacter.soft}">
+	<div class="manga-backdrop" aria-hidden="true">
+		<div class="halftone"></div>
+		<div class="bg-watermark">
+			<span lang="ja">烏野</span>
+			<strong>KARASUNO</strong>
+		</div>
+		<div class="speed-lines"></div>
+	</div>
 	<div class="noise" aria-hidden="true"></div>
 
 	<header class="topbar">
@@ -461,7 +515,7 @@
 			<span class="crest">VF</span>
 			<span class="brand-copy">
 				<strong>VOICE FORGE</strong>
-				<small>KARASUNO AUDIO DIVISION</small>
+				<small>KARASUNO VOICE DIVISION</small>
 			</span>
 		</a>
 
@@ -487,9 +541,10 @@
 		<div class="hero-copy">
 			<div class="eyebrow">
 				<span class="live-dot"></span>
-				COURT 01 <b>//</b> LIVE NEURAL SYNTHESIS
+				VOICE FORGE <b>//</b> LIVE NEURAL SYNTHESIS
+				<span class="eyebrow-kana" lang="ja" aria-hidden="true">声</span>
 			</div>
-			<p class="jp-accent" lang="ja">声を、コートへ。</p>
+			<p class="jp-accent" lang="ja" aria-hidden="true">声を、コートへ。</p>
 			<h1>
 				MAKE EVERY
 				<span class="line-two"><em>WORD</em> COUNT.</span>
@@ -500,7 +555,7 @@
 			</p>
 
 			<div class="hero-actions">
-				<a class="cta primary" href="#studio">CALL THE PLAY <span>↗</span></a>
+				<a class="cta primary" href="#studio">JOIN THE RALLY <span>↗</span></a>
 				<a class="cta ghost" href="#roster">MEET THE ROSTER <span>↓</span></a>
 			</div>
 
@@ -519,7 +574,7 @@
 				</div>
 				<div>
 					<strong>&lt;1s</strong>
-					<small>WARM RESPONSE</small>
+					<small>RTF · WARM</small>
 				</div>
 			</div>
 		</div>
@@ -529,10 +584,10 @@
 				<div class="card-sun" aria-hidden="true"></div>
 				<img class="hero-char" src={activeCharacter.image} alt={`${activeCharacter.name} ${activeCharacter.surname}, ${activeCharacter.role}`} />
 				<div class="hero-card-shadow" aria-hidden="true"></div>
-				<span class="vertical-kanji" lang="ja">烏野</span>
+				<span class="vertical-kanji" lang="ja" aria-hidden="true">烏野</span>
 				<span class="giant-number">{activeCharacter.number}</span>
 				<div class="hero-card-meta">
-					<div>
+					<div class="hero-nameplate">
 						<small>NOW ON COURT · #{activeCharacter.number}</small>
 						<strong>{activeCharacter.name}</strong>
 						<span class="hero-surname">{activeCharacter.surname}</span>
@@ -553,7 +608,7 @@
 	<div class="ticker" aria-hidden="true">
 		<div class="ticker-track">
 			{#each [1, 2] as _}
-				<span>KOKORO 82M</span><b>◆</b>
+				<span><span lang="ja" aria-hidden="true">烏野高校</span> · KOKORO 82M</span><b>◆</b>
 				<span>CUDA POWERED</span><b>◆</b>
 				<span>KARASUNO COURT</span><b>◆</b>
 				<span>SYNC + ASYNC</span><b>◆</b>
@@ -566,7 +621,7 @@
 	<section class="roster-section" id="roster">
 		<div class="section-head">
 			<div>
-				<span class="section-index">01 / ROSTER</span>
+				<span class="section-index">01 / ROSTER <span lang="ja" aria-hidden="true">スパイク</span></span>
 				<h2>CHOOSE YOUR <em>ACE.</em></h2>
 			</div>
 			<p>
@@ -577,48 +632,57 @@
 
 		<div class="roster-grid">
 			{#each rosterView as character, index}
-				<button
-					class={['character-card', { selected: character.selected, loading: character.loading }]}
-					style="--local: {character.accent}"
-					onclick={() => selectCharacter(character)}
-					disabled={isWorking || (busyAction !== null && !character.loading)}
-					aria-pressed={character.selected}
-					aria-busy={character.loading}
-				>
-					<div class="character-portrait">
-						<span class="card-number">{character.number}</span>
-						<img src={character.image} alt={`${character.name} ${character.surname}, ${character.role}`} />
-						<div class="portrait-sheen" aria-hidden="true"></div>
-						<span class="role-chip">{character.role}</span>
-					</div>
-					<div class="character-info">
-						<div class="character-heading">
-							<div>
-								<small>PLAYER {String(index + 1).padStart(2, '0')} · #{character.number} · {character.year}</small>
-								<strong>{character.name}</strong>
-								<span class="surname">{character.surname}</span>
-							</div>
-							<span class="select-mark">
-								{#if character.loading}
-									<Volleyball size={20} />
-								{:else if character.selected}
-									ON COURT
-								{:else}
-									SELECT
-								{/if}
-							</span>
+				<div class="roster-entry" style="--i: {index}">
+					<button
+						class={['character-card', { selected: character.selected, loading: character.loading }]}
+						style="--local: {character.accent}"
+						onclick={() => selectCharacter(character)}
+						disabled={isWorking || (busyAction !== null && !character.loading)}
+						aria-pressed={character.selected}
+						aria-busy={character.loading}
+					>
+						<div class="character-portrait">
+							<span class="card-number">{character.number}</span>
+							<img src={character.image} alt={`${character.name} ${character.surname}, ${character.role}`} />
+							<div class="portrait-sheen" aria-hidden="true"></div>
+							<span class="role-chip">{character.role}</span>
 						</div>
-						<div class="stat-list">
-							{#each character.stats as stat}
-								<div class="stat-row">
-									<span>{stat.label}</span>
-									<i><b style="width: {stat.value}%"></b></i>
-									<em>{stat.value}</em>
+						<div class="character-info">
+							<div class="character-heading">
+								<div>
+									<small>PLAYER {String(index + 1).padStart(2, '0')} · #{character.number} · {character.year}</small>
+									<strong>{character.name}</strong>
+									<span class="surname">{character.surname}</span>
 								</div>
-							{/each}
+								<span class="select-mark">
+									{#if character.loading}
+										<Volleyball size={20} />
+									{:else if character.selected}
+										ON COURT
+									{:else}
+										SELECT
+									{/if}
+								</span>
+							</div>
+							<div class="stat-list">
+								{#each character.stats as stat}
+									<div class="stat-row">
+										<span>{stat.label}</span>
+										<i><b style="width: {stat.value}%"></b></i>
+										<em>{stat.value}</em>
+									</div>
+								{/each}
+							</div>
+							<div class="character-voice">
+								<span>KOKORO VOICE</span>
+								<strong>{character.voiceName}</strong>
+								<small title={`${character.voiceId} · ${character.voiceGender} · ${character.voiceAccent} · ${character.voiceLanguage}`}>
+									{character.voiceId} · {character.voiceGender} · {character.voiceAccent} · {character.voiceLanguage}
+								</small>
+							</div>
 						</div>
-					</div>
-				</button>
+					</button>
+				</div>
 			{/each}
 		</div>
 	</section>
@@ -626,7 +690,7 @@
 	<section class="studio" id="studio">
 		<div class="section-head compact">
 			<div>
-				<span class="section-index">02 / SYNTHESIS</span>
+				<span class="section-index">02 / SYNTHESIS <span lang="ja" aria-hidden="true">声</span></span>
 				<h2>CALL THE <em>PLAY.</em></h2>
 			</div>
 			<p>Write the script, set the tempo, and spike it through the engine. Every action button runs its own volleyball animation while the play is live.</p>
@@ -642,8 +706,12 @@
 					<div class={['count', { over: text.length > 800 }]}>{text.length} / 800</div>
 				</div>
 
-				<label for="script">SCRIPT</label>
+				<label for="script">SCRIPT <span class="label-kana" lang="ja" aria-hidden="true">台本</span></label>
 				<div class="textarea-wrap">
+					<span class="clipboard-tag" aria-hidden="true">
+						<span>VOICE CAPTION</span>
+						<span lang="ja">台本</span>
+					</span>
 					<textarea id="script" bind:value={text} maxlength="4000" rows="7" placeholder="Type something worth saying…"></textarea>
 					<span class="textarea-corner" aria-hidden="true"></span>
 				</div>
@@ -690,8 +758,8 @@
 							</span>
 						{/if}
 					</div>
-					<div class="field">
-						<label for="mode">MODE</label>
+					<div class={['field mode-field', { async: mode === 'async' }]}>
+						<label for="mode">MODE <b>{mode === 'sync' ? 'SYNC' : 'ASYNC'}</b></label>
 						<select id="mode" bind:value={mode}>
 							<option value="sync">Sync · direct WAV</option>
 							<option value="async">Async · job queue</option>
@@ -709,12 +777,15 @@
 					disabled={busyAction !== null}
 					aria-busy={busyAction === 'main'}
 				>
+					{#if busyAction === 'main'}
+						<span class="spike-flash" aria-hidden="true">SPIKE!</span>
+					{/if}
 					<span class="spike-copy">
 						{#if busyAction === 'main'}
 							<Volleyball size={26} />
 							<span>
 								<b>IN PLAY</b>
-								<small>Running {activeCharacter.name} through the engine…</small>
+								<small>{activeCharacter.name} · {elapsedSeconds.toFixed(1)}s · {mode === 'async' ? 'ASYNC WAVE' : 'SYNC WAV'}</small>
 							</span>
 						{:else}
 							<span>
@@ -744,21 +815,31 @@
 						<div class="versus">VS</div>
 						<div>
 							<small>LATENCY</small>
-							<strong>{duration || '—'}</strong>
+							<strong>{isWorking ? `${elapsedSeconds.toFixed(1)}s` : duration || '—'}</strong>
 						</div>
 					</div>
 					<div class="status-row">
 						<span class={['status-dot', { busy: isWorking }]}></span>
 						<p>{status}</p>
+						{#if isWorking}
+							<em class="elapsed-chip">{elapsedSeconds.toFixed(1)}s</em>
+						{/if}
 					</div>
-					<div class="meta-grid">
-						<div>
-							<small>PLAYER</small>
+					<div class="scoreboard-rows">
+						<div class="score-row">
+							<span>ACTIVE ACE</span>
 							<strong>{activeCharacter.surname} #{activeCharacter.number}</strong>
+							<em>{activeCharacter.title}</em>
 						</div>
-						<div>
-							<small>DEVICE</small>
-							<strong>{engineOnline ? 'CUDA · GPU' : 'STANDBY'}</strong>
+						<div class="score-row">
+							<span>GPU</span>
+							<strong>{engineOnline ? 'CUDA' : 'STANDBY'}</strong>
+							<em>{gpuPermits !== null ? `×${gpuPermits} PERMITS` : 'PENDING'}</em>
+						</div>
+						<div class="score-row">
+							<span>QUEUE</span>
+							<strong>{queueCapacity !== null ? queueCapacity : '—'}</strong>
+							<em>CAPACITY</em>
 						</div>
 					</div>
 				</div>
@@ -774,31 +855,52 @@
 						{/if}
 					</div>
 					{#if audioUrl}
-						<div class="now-playing">
+						<div class="now-playing replay-card">
 							<div class="disc" aria-hidden="true"><Volleyball size={38} /></div>
-							<div>
+							<div class="replay-copy">
 								<strong>VOICE FORGE OUTPUT</strong>
 								<small>{activeCharacter.name} {activeCharacter.surname} · {duration}</small>
 							</div>
+							<div class={['reactive-bars', { playing: isPlaying }]} aria-hidden="true">
+								{#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as bar}
+									<i style="--bar: {bar}"></i>
+								{/each}
+							</div>
 						</div>
-						<audio controls src={audioUrl}></audio>
+						<audio
+							controls
+							src={audioUrl}
+							onplay={() => (isPlaying = true)}
+							onpause={() => (isPlaying = false)}
+							onended={() => (isPlaying = false)}
+						></audio>
 						<a class="download" href={audioUrl} download={activeGenerated?.filename ?? 'voice-forge.wav'}>DOWNLOAD WAV <span>↓</span></a>
 					{:else}
 						<div class="empty-player">
-							<div class="play-icon">▶</div>
-							<p>Your synth lands here</p>
-							<small>WAV · 24 kHz · mono</small>
+							<div class="speech-bubble">
+								<div class="play-icon" aria-hidden="true">▶</div>
+								<div>
+									<p>Ready for your serve</p>
+									<small>WAV · 24 kHz · mono</small>
+								</div>
+							</div>
 						</div>
 					{/if}
 				</div>
 
 				<div class="panel rally-log">
-					<div class="log-title">RALLY FEED</div>
-					<div class="log-list">
+					<div class="log-title">
+						<span>RALLY FEED <span lang="ja" aria-hidden="true">実況</span></span>
+						<em>LIVE</em>
+					</div>
+					<div class="log-list" aria-live="polite">
 						{#each log as item}
 							<div class="log-row {item.kind}">
-								<span>{item.kind === 'success' ? '✓' : item.kind === 'error' ? '!' : '•'}</span>
-								<p>{item.text}</p>
+								<span class="log-icon">{item.kind === 'success' ? '✓' : item.kind === 'error' ? '!' : '•'}</span>
+								<div class="log-copy">
+									<time>{item.time}</time>
+									<p>{item.text}</p>
+								</div>
 							</div>
 						{/each}
 					</div>
@@ -813,6 +915,21 @@
 			onDelete={deleteGenerated}
 		/>
 	</section>
+
+	{#if errorMessage}
+		<div class="error-toast" role="alert" aria-live="assertive">
+			<span class="error-toast-tag">FAULT!</span>
+			<p>{errorMessage}</p>
+			<button
+				class="error-dismiss"
+				type="button"
+				onclick={() => (errorMessage = '')}
+				aria-label="Dismiss error"
+			>
+				×
+			</button>
+		</div>
+	{/if}
 
 	<footer id="court">
 		<div class="footer-brand">

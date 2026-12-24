@@ -54,7 +54,7 @@ Synchronous mode returns `audio/wav` directly and is limited to 800 characters.
 ```bash
 curl -X POST http://127.0.0.1:8080/api/v1/tts \
   -H 'content-type: application/json' \
-  -d '{"voice_id":"af_heart","text":"Hello from Voice Forge.","format":"wav","mode":"sync","params":{"speed":1.0}}' \
+  -d '{"voice_id":"af_heart","text":"Hello from Voice Forge.","format":"wav","mode":"sync","params":{"speed":1.3}}' \
   --output voice.wav
 ```
 
@@ -75,5 +75,7 @@ The response contains `job_id`, `events_url`, and `audio_url`. Async audio is av
 - Vite development proxy
 - Responsive Karasuno-inspired orange/black interface with five selectable players from `docs/team.md`
 - Karasuno character SVG portraits in `frontend/static/characters/`
-- Kokoro voice catalog loaded from `data/kokoro_voices.json` (28 US/UK voices with featured, gender, accent, and description metadata)
+- Kokoro voice catalog loaded from `data/kokoro_voices.json` (28 US/UK voices with featured, gender, accent, and description metadata); studio picker groups by language → accent → gender
 - Volleyball loading animation on every action button (`frontend/src/lib/components/Volleyball.svelte`)
+- Generated voices panel with playback, download, delete, and server cleanup for async outputs (`frontend/src/lib/components/GeneratedVoices.svelte`)
+- Normal pace defaults to `1.3×`; match board reads `queue_capacity` from `/api/v1/health`

@@ -35,6 +35,7 @@ Voice Forge is a text-to-speech web app with a Rust backend and a SvelteKit fron
 │   └── src/
 │       ├── routes/+page.svelte
 │       ├── lib/components/Volleyball.svelte
+│       ├── lib/components/GeneratedVoices.svelte
 │       └── app.css
 ├── scripts/                  Setup, CUDA launch, dev runner
 ├── storage/                  SQLite DB, cache, output audio
@@ -83,21 +84,24 @@ The UI is a single-page Karasuno-inspired synthesis console in `frontend/src/rou
 
 Main parts:
 
-- **Hero:** active player card, jersey number, portrait, and quote.
-- **Roster:** five Karasuno players; selecting one changes the theme, metadata, and assigned voice.
-- **Synthesis studio:** script input, presets, voice picker, sync/async mode, speed, and submit button.
-- **Match board:** engine status, latency, active player, and GPU state.
-- **Playback:** audio player and WAV download.
-- **Rally feed:** recent success/error activity.
+- **Hero:** manga-spread headline, engine stat strip, active player card with accent aura and diagonal nameplate, jersey number, and quote.
+- **Roster:** five Karasuno player trading cards with real jersey numbers, CSS stagger/hover/selection motion, stat bars, and a compact Kokoro voice summary. Selecting a player changes the theme, metadata, and assigned voice.
+- **Synthesis studio:** clipboard-style script input, presets, voice picker, sync/async mode, pace, and comic **SEND THE SPIKE** button with speed lines, `SPIKE!` flash, volleyball loader, and elapsed timer.
+- **Match board:** scoreboard rows for engine state, latency, active player, GPU, and queue capacity.
+- **Playback:** speech-bubble empty state, replay card with visual-only reactive bars, audio controls, and WAV download.
+- **Rally feed:** timestamped in-memory activity with broadcast styling and success/error colors.
+- **Generated voices:** session clip cards with playback, download, and delete controls (async clips call the backend delete endpoint).
+- **Error toast:** manga speech-bubble alert for synthesis/validation failures, cleared on next submit or dismiss.
 - **Loader:** `Volleyball.svelte` animates every action button while work is running.
 
-The voice picker loads `/api/v1/voices` and groups voices by accent and gender. Character portraits are SVGs in `frontend/static/characters/`.
+The voice picker loads `/api/v1/voices` and groups voices by language → accent → gender. Character portraits are SVGs in `frontend/static/characters/`. The visual system respects `prefers-reduced-motion` for marquee, tilt, pulse, speed-line, and bar animations.
 
 ### Frontend Data Flow
 
-- On load: fetch `/api/v1/health` and `/api/v1/voices`.
-- Sync TTS: `POST /api/v1/tts` → receive WAV blob → object URL → audio player.
-- Async TTS: `POST /api/v1/tts` → poll `audio_url` until available.
+- On load: fetch `/api/v1/health` (online state, GPU permits, queue capacity) and `/api/v1/voices`.
+- Sync TTS: `POST /api/v1/tts` → receive WAV blob → object URL → audio player and generated-voices list.
+- Async TTS: `POST /api/v1/tts` → poll `audio_url` until available → object URL → generated-voices list.
+- Delete async clip: `DELETE /api/v1/outputs/{file}` → remove row from generated-voices list.
 
 ## Configuration
 

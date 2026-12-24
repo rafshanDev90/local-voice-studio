@@ -91,6 +91,20 @@
 	.generated-panel {
 		margin-top: 18px;
 		padding: 20px;
+		overflow: hidden;
+		border-top-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+	}
+
+	.generated-panel::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 170px;
+		height: 3px;
+		background: var(--accent);
+		clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+		pointer-events: none;
 	}
 
 	.generated-count {
@@ -111,8 +125,11 @@
 		justify-content: center;
 		gap: 14px;
 		padding: 20px;
-		border: 1px dashed #35353e;
-		background: rgba(255, 255, 255, 0.015);
+		border: 1px solid #2f2f38;
+		border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+		background:
+			radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1.1px) 0 0 / 11px 11px,
+			rgba(255, 255, 255, 0.015);
 		color: #747480;
 		text-align: left;
 	}
@@ -142,7 +159,7 @@
 	.generated-card {
 		position: relative;
 		padding: 15px;
-		background: #0d0d10;
+		background: linear-gradient(160deg, #141418, #0b0b0e);
 		border: 1px solid #2d2d35;
 		transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 	}
