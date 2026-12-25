@@ -6,3 +6,4 @@
 !/storage/**/.gitkeep
 .env
 visuals/public/media/claude-5-6/*
+expense-tracker/expense-forge/target/*

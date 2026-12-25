@@ -10,6 +10,7 @@ import {
 import {TEMPLATE_CONFIG} from './lib/template-config';
 import {PROJECT_REGISTRY} from './projects/registry';
 import {Claude56Video} from './claude56/Claude56Video';
+import {ReverseProxyBatch1} from './reverseproxy/Batch1';
 
 export const RemotionRoot = () => {
 	return (
@@ -30,6 +31,15 @@ export const RemotionRoot = () => {
 				fps={30}
 				width={1920}
 				height={1080}
+			/>
+
+			<Composition
+				id="ReverseProxy-Batch1"
+				component={ReverseProxyBatch1}
+				durationInFrames={450}
+				fps={30}
+				width={1080}
+				height={1920}
 			/>
 
 			{PROJECT_REGISTRY.map(({compositionId, manifest}) => {
