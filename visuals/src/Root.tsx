@@ -9,6 +9,7 @@ import {
 } from './lib/composition';
 import {TEMPLATE_CONFIG} from './lib/template-config';
 import {PROJECT_REGISTRY} from './projects/registry';
+import {Claude56Video} from './claude56/Claude56Video';
 
 export const RemotionRoot = () => {
 	return (
@@ -17,6 +18,15 @@ export const RemotionRoot = () => {
 				id="Phase0Probe"
 				component={Phase0Probe}
 				durationInFrames={90}
+				fps={30}
+				width={1920}
+				height={1080}
+			/>
+
+			<Composition
+				id="Claude56-Explainer"
+				component={Claude56Video}
+				durationInFrames={1800}
 				fps={30}
 				width={1920}
 				height={1080}

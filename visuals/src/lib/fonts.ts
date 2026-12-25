@@ -39,8 +39,32 @@ const fontFiles = [
 		url: staticFile('fonts/jetbrains-mono-latin-700-normal.woff2'),
 		weight: '700',
 	},
+	{
+		family: 'Instrument Serif',
+		url: staticFile('fonts/instrument-serif-latin-400-normal.woff2'),
+		weight: '400',
+		style: 'normal',
+	},
+	{
+		family: 'Instrument Serif',
+		url: staticFile('fonts/instrument-serif-latin-400-italic.woff2'),
+		weight: '400',
+		style: 'italic',
+	},
+	{
+		// Variable font: one file covers 400-700
+		family: 'Inter',
+		url: staticFile('fonts/inter-latin-variable.woff2'),
+		weight: '100 900',
+		style: 'normal',
+	},
 ] as const;
 
 for (const font of fontFiles) {
-	void loadFont({...font, style: 'normal'});
+	void loadFont({
+		family: font.family,
+		url: font.url,
+		weight: font.weight,
+		style: 'style' in font ? font.style : 'normal',
+	});
 }
