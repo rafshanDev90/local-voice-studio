@@ -29,7 +29,7 @@ Minimum working system: a server that accepts a transaction and reports balances
 - Verify: `sqlite3 storage/expense_forge.db ".schema"` shows all three tables;
   `SELECT COUNT(*) FROM accounts` >= 4; `SELECT COUNT(*) FROM categories` >= 8.
 - Depends on: 1.1
-- Status: [ ] TODO
+- Status: [x] DONE
 
 ### Task 1.3 — Accounts list with derived balance
 - Deliverable: `GET /api/v1/accounts` returns accounts; each has a derived
@@ -38,7 +38,7 @@ Minimum working system: a server that accepts a transaction and reports balances
 - Verify: `curl -s localhost:8082/api/v1/accounts | jq` — every account has
   `balance_minor: 0` initially.
 - Depends on: 1.2
-- Status: [ ] TODO
+- Status: [x] DONE
 
 ### Task 1.4 — POST transaction + balance endpoint
 - Deliverable:

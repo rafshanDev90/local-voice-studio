@@ -18,6 +18,8 @@ docs, stop and ask — do not invent scope.
 - All write endpoints accept an idempotency key. Repeated calls create nothing new.
 - Account balance and reports are computed on demand, never cached as truth.
 - Bound to 127.0.0.1. No outbound network calls. No auth.
+- Only kill processes you started yourself (cargo run, node, dev servers).
+  If port is held by something else, ask me before killing it.
 
 ## Commands
 - Build: cargo build
