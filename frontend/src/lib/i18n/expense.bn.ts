@@ -5,6 +5,7 @@ export const expenseBn = {
 	},
 	placeholder: {
 		heading: 'খরচের হিসাব',
+		bodyLabel: 'আজকের খরচ',
 		note: 'খরচ যোগ ও হিসাব রাখার সুবিধা শীঘ্রই আসছে।'
 	}
 } as const;

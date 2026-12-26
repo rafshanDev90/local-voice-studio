@@ -39,6 +39,15 @@ export function formatBengaliDate(iso: string): string {
 	return `${day} ${month} ${year}`;
 }
 
+export function formatBengaliMonthYear(date: Date): string {
+	if (Number.isNaN(date.getTime())) return '';
+
+	const month = MONTHS_BN[date.getMonth()];
+	const year = toBengaliNumerals(date.getFullYear());
+
+	return `${month} ${year}`;
+}
+
 export function formatRelative(iso: string, now: Date = new Date()): string {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime()) || Number.isNaN(now.getTime())) return '';

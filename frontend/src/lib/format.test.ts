@@ -7,7 +7,13 @@ import {
 	MONTHS_BN,
 	RELATIVE_TIME_TEMPLATES
 } from '#lib/i18n/expense.bn.ts';
-import { formatBengaliDate, formatRelative, formatTaka, toBengaliNumerals } from '#lib/format.ts';
+import {
+	formatBengaliDate,
+	formatBengaliMonthYear,
+	formatRelative,
+	formatTaka,
+	toBengaliNumerals
+} from '#lib/format.ts';
 
 describe('toBengaliNumerals', () => {
 	it('converts digits and leaves other characters unchanged', () => {
@@ -42,6 +48,10 @@ describe('formatBengaliDate', () => {
 	it('formats a date with Bengali numerals and month name', () => {
 		expect(formatBengaliDate('2026-12-25T10:00:00Z')).toBe('২৫ ডিসেম্বর ২০২৬');
 		expect(formatBengaliDate('2026-01-01T10:00:00Z')).toBe('১ জানুয়ারি ২০২৬');
+	});
+
+	it('formats a Bengali month and year', () => {
+		expect(formatBengaliMonthYear(new Date('2026-12-25T10:00:00Z'))).toBe('ডিসেম্বর ২০২৬');
 	});
 });
 
