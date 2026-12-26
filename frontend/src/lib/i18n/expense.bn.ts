@@ -62,6 +62,15 @@ export const expenseBn = {
 		startingBalanceNote: 'শুরুর ব্যালেন্স',
 		adjustmentNote: 'ব্যালেন্স সমন্বয়'
 	},
+	ledger: {
+		heading: 'লেনদেন',
+		loading: 'লোড হচ্ছে...',
+		empty: 'এখনো কোনো লেনদেন নেই — উপরে যোগ করুন',
+		retry: 'আবার চেষ্টা করুন',
+		voided: 'বাতিল',
+		incomeFallback: 'আয়',
+		expenseFallback: 'খরচ'
+	},
 	toast: {
 		dismiss: 'বন্ধ করুন'
 	}

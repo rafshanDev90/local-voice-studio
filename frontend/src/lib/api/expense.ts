@@ -41,6 +41,18 @@ export type ExpenseTransaction = {
 	created_at: string;
 };
 
+export type LedgerTransaction = {
+	id: string;
+	account_id: string;
+	category_id: string | null;
+	amount_minor: number;
+	kind: TransactionKind;
+	occurred_at: string;
+	note: string | null;
+	voided_at: string | null;
+	created_at: string;
+};
+
 type ExpenseErrorPayload = {
 	error?: {
 		code?: unknown;
@@ -117,6 +129,10 @@ export function fetchHealth(): Promise<HealthResponse> {
 
 export function fetchAccounts(): Promise<ExpenseAccount[]> {
 	return requestJson<ExpenseAccount[]>('/accounts');
+}
+
+export function fetchTransactions(): Promise<LedgerTransaction[]> {
+	return requestJson<LedgerTransaction[]>('/transactions');
 }
 
 export function createTransaction(
