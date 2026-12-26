@@ -1,5 +1,7 @@
 /target
 /storage/*.db
+/storage/*.db-shm
+/storage/*.db-wal
 /storage/voices/*
 /storage/outputs/*
 /storage/cache/*
@@ -7,3 +9,8 @@
 .env
 visuals/public/media/claude-5-6/*
 expense-tracker/expense-forge/target/*
+expense-tracker/expense-forge/storage/*.db
+expense-tracker/expense-forge/storage/*.db-shm
+expense-tracker/expense-forge/storage/*.db-wal
+expense-tracker/expense-forge/storage/*.backup*
+expense-tracker/expense-forge/storage/**/*.backup*
