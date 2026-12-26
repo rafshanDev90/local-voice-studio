@@ -51,6 +51,17 @@ export const expenseBn = {
 		notePlaceholder: 'ঐচ্ছিক',
 		cancel: 'বাতিল'
 	},
+	totalHero: {
+		label: 'মোট টাকা',
+		setButton: 'মোট টাকা সেট করুন',
+		submit: 'সেট করুন',
+		submitting: 'সেট হচ্ছে…',
+		cancel: 'বাতিল',
+		alreadyCorrect: 'ব্যালেন্স আগে থেকেই সঠিক আছে',
+		success: 'সেট হয়েছে',
+		startingBalanceNote: 'শুরুর ব্যালেন্স',
+		adjustmentNote: 'ব্যালেন্স সমন্বয়'
+	},
 	toast: {
 		dismiss: 'বন্ধ করুন'
 	}

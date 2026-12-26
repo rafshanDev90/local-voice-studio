@@ -7,7 +7,6 @@
 	import { createIdempotencyKey } from '#lib/expense/idempotency.ts';
 	import { parseTakaToMinor } from '#lib/format.ts';
 	import {
-		ACCOUNT_LABELS,
 		CATEGORY_LABELS,
 		ERROR_MESSAGES,
 		expenseBn
@@ -19,13 +18,11 @@
 		payload: CreateTransactionPayload;
 	};
 
-	const accountOptions = Object.entries(ACCOUNT_LABELS) as [string, string][];
 	const categoryOptions = Object.entries(CATEGORY_LABELS) as [string, string][];
 
 	let { onAdded }: { onAdded?: () => void } = $props();
 
 	let open = $state(false);
-	let accountId = $state('acc_cash');
 	let categoryId = $state('');
 	let amount = $state('');
 	let kind = $state<'expense' | 'income'>('expense');
@@ -43,7 +40,6 @@
 	}
 
 	function resetFields(): void {
-		accountId = 'acc_cash';
 		categoryId = '';
 		amount = '';
 		kind = 'expense';
@@ -119,7 +115,7 @@
 			key: createIdempotencyKey('custom'),
 			payload: {
 				amount_minor: kind === 'income' ? minor : -minor,
-				account_id: accountId,
+				account_id: 'acc_cash',
 				category_id: categoryId || null,
 				kind,
 				occurred_at: occurredDate.toISOString(),
@@ -153,23 +149,6 @@
 
 			<form onsubmit={handleSubmit}>
 				<div class="custom-grid">
-					<div class="field">
-						<label class="field-label" for="custom-account">
-							{expenseBn.customAdd.accountLabel}
-						</label>
-						<select
-							id="custom-account"
-							name="account"
-							bind:value={accountId}
-							onchange={clearPending}
-							disabled={submitting}
-						>
-							{#each accountOptions as [value, label] (value)}
-								<option {value}>{label}</option>
-							{/each}
-						</select>
-					</div>
-
 					<div class="field">
 						<label class="field-label" for="custom-category">
 							{expenseBn.customAdd.categoryLabel}
