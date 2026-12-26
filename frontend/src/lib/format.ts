@@ -24,6 +24,23 @@ export function formatTaka(minor: number, opts?: { showSign?: boolean }): string
 	return `${sign}৳${amount}`;
 }
 
+export function parseTakaToMinor(value: string): number | null {
+	const normalized = value
+		.trim()
+		.replace(/[০-৯]/g, (digit) => String(BENGALI_DIGITS.indexOf(digit)))
+		.replace(/[৳,\s]/g, '');
+
+	if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+
+	const [takaPart, paisaPart = ''] = normalized.split('.');
+	const taka = Number(takaPart);
+	const paisa = Number(paisaPart.padEnd(2, '0'));
+	const minor = taka * 100 + paisa;
+
+	if (!Number.isSafeInteger(minor) || minor <= 0) return null;
+	return minor;
+}
+
 function localDayNumber(date: Date): number {
 	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
 }

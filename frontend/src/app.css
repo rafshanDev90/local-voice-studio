@@ -9,6 +9,8 @@
 	--muted: #9a9aa5;
 	--accent: #ff6a00;
 	--accent-soft: #ffb066;
+	--success: #22c55e;
+	--danger: #ff5b4d;
 }
 
 body[data-theme="karasuno"] {
@@ -19,6 +21,8 @@ body[data-theme="karasuno"] {
 	--muted: #9a9aa5;
 	--accent: #ff6a00;
 	--accent-soft: #ffb066;
+	--success: #22c55e;
+	--danger: #ff5b4d;
 }
 
 /* Student Life fonts — referenced only while body[data-theme="student-life"] is active. */
@@ -114,6 +118,8 @@ body[data-theme="student-life"] {
 	--muted: #71614f;
 	--accent: #d99100;
 	--accent-soft: #f0c45d;
+	--success: #2f7d32;
+	--danger: #b42318;
 	--font-body: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
 	--font-display: 'Atma', 'Hind Siliguri', sans-serif;
 	font-family: var(--font-body);

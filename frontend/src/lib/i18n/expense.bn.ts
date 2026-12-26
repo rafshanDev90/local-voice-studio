@@ -7,6 +7,52 @@ export const expenseBn = {
 		heading: 'খরচের হিসাব',
 		bodyLabel: 'আজকের খরচ',
 		note: 'খরচ যোগ ও হিসাব রাখার সুবিধা শীঘ্রই আসছে।'
+	},
+	health: {
+		disconnected: 'সার্ভার সংযুক্ত নয়',
+		retry: 'আবার চেষ্টা করুন',
+		checking: 'চেষ্টা চলছে…'
+	},
+	accounts: {
+		spendingTitle: 'হাতে খরচ',
+		savingsTitle: 'সঞ্চয়ের ঘর',
+		loading: 'অ্যাকাউন্ট লোড হচ্ছে…',
+		empty: 'কোনো অ্যাকাউন্ট পাওয়া যায়নি',
+		retry: 'আবার চেষ্টা করুন'
+	},
+	transactionForm: {
+		amountLabel: 'টাকার পরিমাণ',
+		amountPlaceholder: '৩০',
+		submit: 'যোগ করুন',
+		submitting: 'যোগ হচ্ছে…',
+		retry: 'আবার চেষ্টা করুন',
+		success: 'যোগ হয়েছে'
+	},
+	quickAdd: {
+		heading: 'দ্রুত যোগ করুন',
+		presets: {
+			bus: 'বাস ভাড়া',
+			tea: 'চা',
+			biryani: 'বিরিয়ানি',
+			shop: 'দোকান'
+		}
+	},
+	customAdd: {
+		open: 'কাস্টম যোগ করুন',
+		heading: 'কাস্টম যোগ করুন',
+		accountLabel: 'অ্যাকাউন্ট',
+		categoryLabel: 'ক্যাটাগরি',
+		categoryNone: 'কোনো ক্যাটাগরি নেই',
+		kindLabel: 'ধরন',
+		kindExpense: 'খরচ',
+		kindIncome: 'আয়',
+		occurredAtLabel: 'তারিখ ও সময়',
+		noteLabel: 'নোট',
+		notePlaceholder: 'ঐচ্ছিক',
+		cancel: 'বাতিল'
+	},
+	toast: {
+		dismiss: 'বন্ধ করুন'
 	}
 } as const;
 

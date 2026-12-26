@@ -12,6 +12,7 @@ import {
 	formatBengaliMonthYear,
 	formatRelative,
 	formatTaka,
+	parseTakaToMinor,
 	toBengaliNumerals
 } from '#lib/format.ts';
 
@@ -41,6 +42,20 @@ describe('formatTaka', () => {
 		expect(formatTaka(1550)).toBe('৳১৫.৫০');
 		expect(formatTaka(1555)).toBe('৳১৫.৫৫');
 		expect(formatTaka(50)).toBe('৳০.৫০');
+	});
+});
+
+describe('parseTakaToMinor', () => {
+	it('parses taka and paisa with ASCII or Bengali numerals', () => {
+		expect(parseTakaToMinor('30')).toBe(3000);
+		expect(parseTakaToMinor('৩০.৫০')).toBe(3050);
+		expect(parseTakaToMinor('৳1,200')).toBe(120000);
+	});
+
+	it('rejects negative, zero, and invalid amounts', () => {
+		expect(parseTakaToMinor('-5')).toBeNull();
+		expect(parseTakaToMinor('0')).toBeNull();
+		expect(parseTakaToMinor('abc')).toBeNull();
 	});
 });
 
