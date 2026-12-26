@@ -16,19 +16,13 @@
 </svelte:head>
 
 <nav class="top-nav">
-	<a
-		class={['nav-tab', { active: isVoice }]}
-		href="/"
-		aria-current={isVoice ? 'page' : undefined}
-		lang="bn"
-	>
+	<a class={['nav-tab', { active: isVoice }]} href="/" aria-current={isVoice ? 'page' : undefined}>
 		{expenseBn.nav.voice}
 	</a>
 	<a
 		class={['nav-tab', { active: isExpense }]}
 		href="/expense"
 		aria-current={isExpense ? 'page' : undefined}
-		lang="bn"
 	>
 		{expenseBn.nav.expense}
 	</a>
