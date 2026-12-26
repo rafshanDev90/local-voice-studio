@@ -1,0 +1,56 @@
+import { MONTHS_BN, RELATIVE_TIME_TEMPLATES } from '#lib/i18n/expense.bn.ts';
+
+const BENGALI_DIGITS = '০১২৩৪৫৬৭৮৯';
+const DAY_MS = 86_400_000;
+
+export function toBengaliNumerals(value: number | string): string {
+	return String(value).replace(/[0-9]/g, (digit) => BENGALI_DIGITS[Number(digit)]);
+}
+
+export function formatTaka(minor: number, opts?: { showSign?: boolean }): string {
+	if (!Number.isFinite(minor)) return '৳০';
+
+	const roundedMinor = Math.round(minor);
+	const absoluteMinor = Math.abs(roundedMinor);
+	const taka = Math.floor(absoluteMinor / 100);
+	const paisa = absoluteMinor % 100;
+	const groupedTaka = String(taka).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+	const amount =
+		paisa === 0
+			? toBengaliNumerals(groupedTaka)
+			: `${toBengaliNumerals(groupedTaka)}.${toBengaliNumerals(String(paisa).padStart(2, '0'))}`;
+	const sign = roundedMinor < 0 ? '-' : opts?.showSign && roundedMinor > 0 ? '+' : '';
+
+	return `${sign}৳${amount}`;
+}
+
+function localDayNumber(date: Date): number {
+	return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
+}
+
+export function formatBengaliDate(iso: string): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return '';
+
+	const day = toBengaliNumerals(date.getDate());
+	const month = MONTHS_BN[date.getMonth()];
+	const year = toBengaliNumerals(date.getFullYear());
+
+	return `${day} ${month} ${year}`;
+}
+
+export function formatRelative(iso: string, now: Date = new Date()): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime()) || Number.isNaN(now.getTime())) return '';
+
+	const diffDays = localDayNumber(now) - localDayNumber(date);
+
+	if (diffDays === 0) return RELATIVE_TIME_TEMPLATES.today;
+	if (diffDays === 1) return RELATIVE_TIME_TEMPLATES.yesterday;
+	if (diffDays >= 2 && diffDays <= 6) {
+		return RELATIVE_TIME_TEMPLATES.daysAgo.replace('{n}', toBengaliNumerals(diffDays));
+	}
+	if (diffDays >= 7 && diffDays <= 13) return RELATIVE_TIME_TEMPLATES.thisWeek;
+	if (diffDays >= 14 && diffDays <= 30) return RELATIVE_TIME_TEMPLATES.thisMonth;
+	return formatBengaliDate(iso);
+}

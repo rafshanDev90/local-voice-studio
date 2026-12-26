@@ -43,6 +43,10 @@ npm run dev
 npm run dev -- --open
 ```
 
+## Testing
+
+`npm test` runs the unit tests.
+
 ## Building
 
 To create a production version of your app:
