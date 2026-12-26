@@ -23,6 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = axum::Router::new()
         .merge(routes::health::router())
         .merge(routes::accounts::router())
+        .merge(routes::transactions::router())
         .with_state(pool);
 
     let listener = TcpListener::bind(config.bind_addr).await?;

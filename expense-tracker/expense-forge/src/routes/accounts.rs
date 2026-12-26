@@ -1,4 +1,8 @@
-use axum::{Json, Router, extract::State, routing::get};
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    routing::get,
+};
 use serde::Serialize;
 use sqlx::{FromRow, SqlitePool};
 
@@ -49,8 +53,50 @@ impl From<AccountRow> for Account {
     }
 }
 
+const BALANCE_QUERY: &str = r#"
+SELECT
+    a.id,
+    COALESCE(SUM(t.amount_minor), 0) AS balance_minor
+FROM accounts a
+LEFT JOIN transactions t
+    ON t.account_id = a.id AND t.voided_at IS NULL
+WHERE a.id = ?
+GROUP BY a.id
+"#;
+
+#[derive(FromRow)]
+struct BalanceRow {
+    id: String,
+    balance_minor: i64,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+struct BalanceResponse {
+    account_id: String,
+    balance_minor: i64,
+}
+
 pub fn router() -> Router<SqlitePool> {
-    Router::new().route("/api/v1/accounts", get(list_accounts))
+    Router::new()
+        .route("/api/v1/accounts", get(list_accounts))
+        .route("/api/v1/balance/{account_id}", get(get_balance))
+}
+
+async fn get_balance(
+    Path(account_id): Path<String>,
+    State(pool): State<SqlitePool>,
+) -> Result<Json<BalanceResponse>, AppError> {
+    let row = sqlx::query_as::<_, BalanceRow>(BALANCE_QUERY)
+        .bind(&account_id)
+        .fetch_optional(&pool)
+        .await
+        .map_err(|err| AppError::Internal(format!("failed to load balance: {err}")))?
+        .ok_or_else(|| AppError::NotFound(format!("account '{account_id}' not found")))?;
+
+    Ok(Json(BalanceResponse {
+        account_id: row.id,
+        balance_minor: row.balance_minor,
+    }))
 }
 
 async fn list_accounts(State(pool): State<SqlitePool>) -> Result<Json<Vec<Account>>, AppError> {

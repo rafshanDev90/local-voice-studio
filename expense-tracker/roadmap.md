@@ -50,7 +50,7 @@ Minimum working system: a server that accepts a transaction and reports balances
 - Verify: create one 5000-poisha expense → `GET /balance` reflects -5000;
   re-POST with same key → no second row; `SELECT COUNT(*) FROM transactions` = 1.
 - Depends on: 1.2, 1.3
-- Status: [ ] TODO
+- Status: [x] DONE
 
 ### Task 1.5 — Void-and-replace
 - Deliverable: `POST /api/v1/transactions/:id/void` — marks the row voided with
